@@ -18,6 +18,7 @@ public partial class Fighter : MonoBehaviour
     readonly CharacterController[] bodies=new CharacterController[4];
     readonly Transform[] models=new Transform[4];
     FollowCamera rig;
+    ArenaLoader arenaLoader;
     ArenaMusic score;
     AudioSource music;
     float musicVolume;
@@ -28,8 +29,8 @@ public partial class Fighter : MonoBehaviour
     void Start()
     {
         rig=cam.GetComponent<FollowCamera>();
-        var arena=FindAnyObjectByType<ArenaOne>();
-        if(arena)ground=arena.GetComponent<MeshCollider>();
+        arenaLoader=FindAnyObjectByType<ArenaLoader>();
+        if(arenaLoader)ground=arenaLoader.GetComponent<MeshCollider>();
         var partner=FindAnyObjectByType<Target>();
         if(!partner||!rig||!visual||visual.childCount==0||partner.transform.childCount==0){
             Debug.LogError("Cena incompleta: verifique câmera, lutadores e modelos.");enabled=false;return;
@@ -121,13 +122,16 @@ public partial class Fighter : MonoBehaviour
         nextWave=-1;ResetFx();
         int count=training?1:Stats.Count(wave);
         score.intensity=Mathf.Min(1,count*.4f);
+        float arenaRadius = arenaLoader ? arenaLoader.GetArenaRadius() : 64f;
+        Vector3 heroPos = Hero.Pos;
         for(int i=1;i<4;i++){
             Clear(i);if(i>count)continue;
             int role=training?4:Stats.Role(wave,i-1);
             float tier=training?1+save.level*.12f:Stats.Tier(wave);
             var cc=bodies[i];cc.gameObject.SetActive(true);
-            Vector3 spawn=Hero.Pos+Quaternion.Euler(0,55*(i-1),0)*transform.forward*(training?5:10);
-            if(Combatant.Flat(spawn).magnitude>55)spawn=Hero.Pos-transform.forward*9+transform.right*(i-1)*3;
+            Vector3 spawn = arenaLoader ? arenaLoader.GetEnemySpawn(i-1) 
+                : heroPos+Quaternion.Euler(0,55*(i-1),0)*transform.forward*(training?5:10);
+            if(Combatant.Flat(spawn).magnitude>arenaRadius)spawn=heroPos-transform.forward*9+transform.right*(i-1)*3;
             Place(cc,spawn,false);cc.transform.rotation=Quaternion.LookRotation(Combatant.Flat(Hero.Pos-cc.transform.position).normalized);
             team[i]=new Combatant(this,cc,models[i],role,Stats.Enemy(role,tier)){target=Hero};
             think[i]=.6f+i*.2f;defend[i]=0;
