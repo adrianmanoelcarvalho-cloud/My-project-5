@@ -153,6 +153,7 @@ public sealed partial class FightPose
         primed=started=onFloor=lockedFoot[0]=lockedFoot[1]=false;
         grip=blendLeft=stepPhase=clock=0;
         System.Array.Clear(v,0,v.Length);
+        priorFacing=model.forward;
         model.localPosition=origin;
         foreach(var pair in local)if(pair.Key&&pair.Key!=model)pair.Key.localRotation=pair.Value;
     }

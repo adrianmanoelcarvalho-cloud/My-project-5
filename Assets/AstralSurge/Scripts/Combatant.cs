@@ -28,6 +28,9 @@ public sealed class Combatant
     public Stats stats=>basis.Form(form);
     public Color Tint=>form switch {1=>new Color(1,.79f,.2f),2=>new Color(1,.29f,.47f),3=>new Color(.69f,.29f,1),
         _=>Player?new Color(.2f,.85f,1):new Color(1,.26f,.14f)};
+    // Metragem que os ciclos de passo do banco sustentam sem deslizar.
+    // Medidas em Tools/anim/measure_stride.py: walk 1,2 m e run 2,1 m por ciclo.
+    public const float WalkSpeed=2.1f, RunSpeed=5.2f;
     Stats basis;
     Command buffer;
     float lifetime,jumpBuffer,chain,comboTime,stunAge,hurtWindow,transformCD,phase,dash,warp,beamTick,land,walkTime;
@@ -69,6 +72,8 @@ public sealed class Combatant
     void Free()
     {
         strike=Strike.None;blocking=charging=false;dash=warp=0;
+        // O impulso do golpe morre com ele; senao vira derrapagem depois da animacao.
+        velocity=Vector3.up*velocity.y;
     }
     public void Stagger(float duration,Vector3 knock)
     {
@@ -160,11 +165,13 @@ public sealed class Combatant
             else if(!flying){flying=true;jumpBuffer=0;}
         }
         bool boost=i.run&&energy>4&&i.move.sqrMagnitude>.01f;
-        float rate=flying?(boost?66:30)*(1+.06f*Rank(3)):(i.run?19:19*.62f);
+        float rate=flying?(boost?66:30)*(1+.06f*Rank(3)):(i.run?RunSpeed:WalkSpeed);
         var wish=i.move*rate*stats.speed;
         if(flying)wish.y=i.vertical*22*stats.speed*(1+.06f*Rank(3));
         else wish.y=velocity.y;
-        velocity=Vector3.Lerp(velocity,wish,1-Mathf.Exp(-(flying?4.2f:cc.isGrounded?11:4)*dt));
+        // No chao o freio e mais curto que a aceleracao para o personagem parar no seco.
+        float grip=flying?4.2f:cc.isGrounded?(i.move.sqrMagnitude<.02f?22f:11f):4f;
+        velocity=Vector3.Lerp(velocity,wish,1-Mathf.Exp(-grip*dt));
         if(flying&&boost)energy-=Cost(5)*dt;
         else energy+=stats.regen*(flying?.8f:1)*dt;
         Face((!Player||game.locked)&&target!=null?Aim:i.move);
@@ -294,7 +301,7 @@ public sealed class Combatant
         else if(flying)clip=velocity.magnitude>5?"fly":"hover";
         else if(!cc.isGrounded)clip="air";
         else if(land>0){clip="land";t=MotionData.Clips[clip].duration*(1-land/.14f);}
-        else clip=groundSpeed switch {>14=>"run",>1=>"walk",_=>"idle"};
+        else clip=groundSpeed switch {>3.6f=>"run",>.4f=>"walk",_=>"idle"};
         pose.ApplyContact(clip,t,dt,cc,game.ArenaSurface,!flying&&Alive,backing?-groundSpeed:groundSpeed);
     }
     public void StopBeam(){if(strike==Strike.special)Free();}

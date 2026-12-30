@@ -5,14 +5,18 @@ public sealed partial class FightPose
     readonly Vector3[] anchors=new Vector3[2];
     readonly bool[] lockedFoot=new bool[2];
     readonly float[] sole=new float[2];
+    readonly float[] stride=new float[2];
     readonly RaycastHit[] support=new RaycastHit[2];
     readonly bool[] supported=new bool[2];
     Transform[] joints;
     Quaternion[] previousPose;
-    Vector3 priorOffset;
+    Vector3 priorOffset,priorFacing=Vector3.forward;
     float blendLeft,groundOffset,stepPhase;
     bool onFloor,started;
     string previousClip;
+    // Metros que o corpo percorre num ciclo inteiro (dois passos) dos clipes de
+    // locomoção. Medidos em Tools/anim/measure_stride.py sobre KaelMoves.bytes.
+    const float CycleWalk=1.2f,CycleRun=2.1f;
 
     void InitContact()
     {
@@ -21,16 +25,20 @@ public sealed partial class FightPose
         previousPose=new Quaternion[joints.Length];
         for(int i=0;i<2;i++)
             if(foot[i])sole[i]=Mathf.Clamp(foot[i].position.y-model.position.y,.065f,.105f);
+        for(int i=0;i<2;i++)
+            stride[i]=thigh[i]&&shin[i]&&foot[i]?
+                .75f*(Vector3.Distance(thigh[i].position,shin[i].position)+Vector3.Distance(shin[i].position,foot[i].position)):.55f;
+        priorFacing=model.forward;
     }
 
     public void ApplyContact(string id,float seconds,float dt,CharacterController body,Collider arena,bool landable,float speed)
     {
         if(id=="walk"||id=="run"){
-            // One phase across both gaits, driven by distance actually travelled.
-            float duration=MotionData.Clips[id].duration;
+            // Um ciclo por zancada real, guiado pela distancia realmente percorrida.
+            float cycle=id=="walk"?CycleWalk:CycleRun;
             float direction=speed<0?-1:1;
-            stepPhase=Mathf.Repeat(stepPhase+direction*dt*Mathf.Clamp(Mathf.Abs(speed)/(id=="walk"?7f:9f),.25f,2.6f),1);
-            seconds=stepPhase*duration;
+            stepPhase=Mathf.Repeat(stepPhase+direction*dt*Mathf.Clamp(Mathf.Abs(speed)/cycle,.2f,3.4f),1);
+            seconds=stepPhase*MotionData.Clips[id].duration;
         }
         bool grounded=landable&&body.enabled&&body.isGrounded&&arena&&foot[0]&&foot[1]
             &&thigh[0]&&thigh[1]&&shin[0]&&shin[1]&&id!="teleport"&&id!="fly"&&id!="air"&&id!="air1"&&id!="air2"&&id!="air3";
@@ -52,6 +60,10 @@ public sealed partial class FightPose
                 if(joints[j]!=model)joints[j].localRotation=Quaternion.Slerp(joints[j].localRotation,previousPose[j],alpha);
             model.localPosition=Vector3.Lerp(model.localPosition,origin+priorOffset,alpha);
         }
+        // Virou de uma vez? Solta os pes antes de torcer a perna atras do corpo.
+        var facing=model.forward;
+        if(started&&Vector3.Dot(facing,priorFacing)<.94f)lockedFoot[0]=lockedFoot[1]=false;
+        priorFacing=facing;
         if(grounded)PlaceFeet(body,arena,dt,speed,id);
         else{onFloor=false;lockedFoot[0]=lockedFoot[1]=false;}
         if(arena&&body.enabled&&id!="teleport"){
@@ -88,10 +100,23 @@ public sealed partial class FightPose
             float gap=ankle.position.y-target.y;
             float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.05f,.15f,gap));
             if(weight<=0){lockedFoot[i]=false;continue;}
-            bool plant=Mathf.Abs(speed)<.5f&&(id=="idle"||id=="block"||id=="charge"||id=="special");
-            if(plant){
-                if(!lockedFoot[i]||(anchors[i]-target).sqrMagnitude>.0121f)anchors[i]=target;
-                target.x=anchors[i].x;target.z=anchors[i].z;
+            bool plant;
+            if(id=="walk"||id=="run"){
+                // Chumba o pe no toque e so libera quando a pose levanta o tornozelo.
+                bool down=gap<(lockedFoot[i]?.11f:.05f);
+                if(down){
+                    var drift=Vector2.Distance(new Vector2(anchors[i].x,anchors[i].z),
+                        new Vector2(ankle.position.x,ankle.position.z));
+                    if(!lockedFoot[i]||drift>stride[i])anchors[i]=ankle.position;
+                    target.x=anchors[i].x;target.z=anchors[i].z;
+                }
+                plant=down;
+            }else{
+                plant=Mathf.Abs(speed)<.5f&&(id=="idle"||id=="block"||id=="charge"||id=="special");
+                if(plant){
+                    if(!lockedFoot[i]||(anchors[i]-target).sqrMagnitude>.0121f)anchors[i]=target;
+                    target.x=anchors[i].x;target.z=anchors[i].z;
+                }
             }
             lockedFoot[i]=plant;
             var old=ankle.rotation;
