@@ -15,6 +15,7 @@ public sealed class Combatant
     public readonly Transform root;
     public readonly int role;
     public readonly FightPose pose;
+    public readonly bool isKael;
     public readonly Fighter game;
     public Combatant target;
     public bool Player=>role==-1;
@@ -31,7 +32,9 @@ public sealed class Combatant
     Command buffer;
     float lifetime,jumpBuffer,chain,comboTime,stunAge,hurtWindow,transformCD,phase,dash,warp,beamTick,land,walkTime;
     int pending,hurtCount,gauge;
-    bool warped,wasGrounded;
+    bool warped;
+    float groundSpeed,airTime;
+    bool backing;
     Strike previous=Strike.None;
     int hitMask;
     Vector3 velocity,dir,destination;
@@ -44,6 +47,8 @@ public sealed class Combatant
     public Combatant(Fighter host,CharacterController controller,Transform model,int kind,Stats initial)
     {
         game=host;cc=controller;root=cc.transform;role=kind;basis=initial;
+        isKael=model.TryGetComponent<SkinnedMeshRenderer>(out var skin) && skin.sharedMesh &&
+            (skin.sharedMesh.name=="AzulBody" || skin.sharedMesh.name=="Azul");
         pose=new FightPose(model);hp=stats.hp;energy=stats.energy;
     }
     public void Refresh(){
@@ -83,8 +88,6 @@ public sealed class Combatant
             if(energy<=0){form=0;energy=0;}
         }
         if(role==4&&hp<stats.hp*.4f)hp+=stats.hp*.05f*dt;
-        if(!wasGrounded && cc.isGrounded)land=.14f;
-        wasGrounded=cc.isGrounded;
         if(stun>0){
             stunAge+=dt;stun-=dt;velocity*=Mathf.Exp(-5*dt);
             if(stunAge>.2f&&buffer==Command.Dash&&stun<1.3f&&Pay(8)){
@@ -92,12 +95,12 @@ public sealed class Combatant
             }
         }else if(phase>0){
             phase-=dt;
-            if(phase<=.5f&&pending!=form){form=pending;game.Pulse(Pos,Tint,5);}
+            if(phase<=.5f&&pending!=form){form=pending;game.Sfx(Fighter.Cue.Transform);game.Pulse(Pos,Tint,5);}
             velocity=Vector3.zero;
         }else if(warp>0){
             warp-=dt;
             if(!warped&&warp<=.19f){
-                warped=true;game.Place(cc,destination,flying);Face(Aim);game.Pulse(Pos,Tint,2);
+                game.Sfx(Fighter.Cue.Warp);warped=true;game.Place(cc,destination,flying);Face(Aim);game.Pulse(Pos,Tint,2);
             }
         }else if(dash>0){
             dash-=dt;float t=1-Mathf.Clamp01(dash/.22f);
@@ -126,7 +129,23 @@ public sealed class Combatant
         }
         energy=Mathf.Clamp(energy,0,stats.energy);
         var before=Pos;
-        cc.Move(velocity*dt);
+        var motion=velocity*dt;
+        if(cc.isGrounded&&!flying&&velocity.y<=0&&warp<=0&&phase<=0)
+            motion.y=Mathf.Min(motion.y,-.035f);
+        var flags=cc.Move(motion);
+        if((flags&CollisionFlags.Above)!=0&&velocity.y>0)velocity.y=0;
+        if((flags&CollisionFlags.Below)!=0){
+            if(!flying&&airTime>.065f)land=.14f;
+            airTime=0;
+            if(velocity.y<0)velocity.y=0;
+        }else if(!flying)airTime+=dt;
+        else airTime=0;
+        var actual=Flat(Pos-before);
+        backing=Vector3.Dot(actual,root.forward)<-actual.magnitude*.3f;
+        groundSpeed=actual.magnitude/Mathf.Max(dt,.00001f);
+        if((flags&CollisionFlags.Sides)!=0&&groundSpeed<.25f){
+            velocity.x=0;velocity.z=0;
+        }
         if(Player&&flying)game.save.progress[3]+=Vector3.Distance(before,Pos);
         if(Pos.y < -6 || Flat(Pos).sqrMagnitude>68*68 || Pos.y>84){
             var dest=Pos.y < -6 ? Vector3.zero : Vector3.ClampMagnitude(Flat(Pos),65)+Vector3.up*Mathf.Min(82,Pos.y);
@@ -157,7 +176,7 @@ public sealed class Combatant
         if(buffer==Command.Dash){
             if(dashCD>0||!Pay(6))return false;
             Free();dir=i.move.sqrMagnitude>.01f?i.move.normalized:root.forward;
-            dash=.22f;dashCD=.45f;invincible=.18f;game.Pulse(Pos,Tint,1.5f);
+            game.Sfx(Fighter.Cue.Dash,.63f);dash=.22f;dashCD=.45f;invincible=.18f;game.Pulse(Pos,Tint,1.5f);
         }else if(buffer==Command.Teleport){
             if(tpCD>0||!Pay(15))return false;
             Free();warp=.28f;tpCD=1.8f;invincible=.33f;warped=false;
@@ -178,6 +197,7 @@ public sealed class Combatant
             else next=Moves.Light(chain>0?previous:Strike.None,flying||!cc.isGrounded);
             if(next==Strike.None||!Pay(Moves.Get(next).Cost))return false;
             Free();strike=next;hitMask=0;elapsed=beamTick=0;chain=0;Face(Aim);
+            if(next<Strike.blast)game.Sfx(Fighter.Cue.Swing,.38f);
             if(next==Strike.blast)blastCD=.35f;
             if(next==Strike.special)specialCD=5;
         }
@@ -231,7 +251,7 @@ public sealed class Combatant
             a.Stagger(.9f,-a.root.forward*14);counter=1.2f;energy=Mathf.Min(stats.energy,energy+12);
             blocking=false;invincible=.15f;
             if(Player){game.save.progress[4]++;game.Notice("Aparo! Clique esquerdo para contra-atacar");}
-            game.Pulse(Pos,Color.yellow,2);game.Freeze(.12f);return;
+            game.Sfx(Fighter.Cue.Parry);game.Pulse(Pos,Color.yellow,2);game.Freeze(.12f);return;
         }
         if(guarded){
             energy-=dmg*.28f;
@@ -251,7 +271,7 @@ public sealed class Combatant
                 a.combo=0;game.Pulse(Pos,Color.white,4);
             }else Stagger(m.Stun*Mathf.Max(.45f,1-.07f*hurtCount),knock);
         }
-        game.Impact(a,this,dmg,guarded,m.Hitstop);
+        game.Impact(a,this,dmg,guarded,m.Hitstop,id);
     }
     public void Animate(float dt)
     {
@@ -266,9 +286,9 @@ public sealed class Combatant
         else if(charging)clip="charge";
         else if(flying)clip=velocity.magnitude>5?"fly":"hover";
         else if(!cc.isGrounded)clip="air";
-        else if(land>0){clip="land";t=.14f-land;}
-        else clip=Flat(velocity).magnitude switch {>14=>"run",>1=>"walk",_=>"idle"};
-        pose.Apply(clip,t,dt);
+        else if(land>0){clip="land";t=MotionData.Clips[clip].duration*(1-land/.14f);}
+        else clip=groundSpeed switch {>14=>"run",>1=>"walk",_=>"idle"};
+        pose.ApplyContact(clip,t,dt,cc,game.ArenaSurface,!flying&&Alive,backing?-groundSpeed:groundSpeed);
     }
     public void StopBeam(){if(strike==Strike.special)Free();}
     public bool Aura=>form>0||charging||phase>0;

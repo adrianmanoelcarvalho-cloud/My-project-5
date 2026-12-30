@@ -1,0 +1,283 @@
+using UnityEngine;
+
+/// <summary>
+/// Graphics quality profiles for different performance tiers.
+/// Supports Low, Medium, High, Ultra, and Cinematic presets.
+/// </summary>
+[CreateAssetMenu(fileName = "GraphicsProfile", menu = "AstralSurge/Graphics Profile")]
+public class GraphicsProfile : ScriptableObject
+{
+    public enum QualityPreset { Low, Medium, High, Ultra, Cinematic }
+    
+    [Header("General Settings")]
+    public QualityPreset preset = QualityPreset.High;
+    public bool vsync = true;
+    public int targetFPS = 60;
+    
+    [Header("Render Pipeline Settings")]
+    public bool hdr = true;
+    public bool msaa = true;
+    public int msaaSamples = 4;
+    public bool shadows = true;
+    public bool realTimeReflection = true;
+    
+    [Header("Lighting Settings")]
+    public bool realtimeGI = true;
+    public bool bakedGI = true;
+    public bool reflectionProbes = true;
+    public bool lightProbes = true;
+    public float shadowDistance = 150f;
+    public int shadowResolution = 1024;
+    public float shadowCascades = 4;
+    
+    [Header("Post-Processing Settings")]
+    public bool bloom = true;
+    public float bloomIntensity = 0.35f;
+    public float bloomThreshold = 0.8f;
+    public bool colorGrading = true;
+    public bool fog = true;
+    public FogMode fogMode = FogMode.ExponentialSquared;
+    public float fogDensity = 0.015f;
+    public bool vignette = true;
+    public float vignetteIntensity = 0.4f;
+    
+    [Header("Performance Settings")]
+    public bool gpuInstancing = true;
+    public bool occlusionCulling = true;
+    public bool lods = true;
+    public int lodLevelCount = 4;
+    public bool textureStreaming = true;
+    public int maxTextureSize = 2048;
+    
+    [Header("Platform Settings")]
+    public RenderResolution resolution = RenderResolution.Full;
+    public bool temporalAA = true;
+    
+    // Performance targets per preset
+    private static readonly GraphicsProfile[] presets = new GraphicsProfile[]
+    {
+        new GraphicsProfile()
+        {
+            preset = QualityPreset.Low,
+            vsync = false,
+            targetFPS = 30,
+            hdr = false,
+            msaa = false,
+            msaaSamples = 1,
+            shadows = true,
+            realtimeGI = false,
+            bakedGI = true,
+            reflectionProbes = false,
+            lightProbes = true,
+            shadowDistance = 50f,
+            shadowResolution = 512,
+            bloom = true,
+            bloomIntensity = 0.15f,
+            bloomThreshold = 1.0f,
+            colorGrading = true,
+            fog = true,
+            fogMode = FogMode.Exponential,
+            fogDensity = 0.03f,
+            vignette = true,
+            vignetteIntensity = 0.3f,
+            gpuInstancing = true,
+            occlusionCulling = true,
+            lods = true,
+            lodLevelCount = 2,
+            textureStreaming = true,
+            maxTextureSize = 1024,
+            resolution = RenderResolution.Low,
+            temporalAA = false
+        },
+        new GraphicsProfile()
+        {
+            preset = QualityPreset.Medium,
+            vsync = true,
+            targetFPS = 45,
+            hdr = true,
+            msaa = true,
+            msaaSamples = 2,
+            shadows = true,
+            realtimeGI = true,
+            bakedGI = true,
+            reflectionProbes = true,
+            lightProbes = true,
+            shadowDistance = 100f,
+            shadowResolution = 1024,
+            bloom = true,
+            bloomIntensity = 0.25f,
+            bloomThreshold = 0.8f,
+            colorGrading = true,
+            fog = true,
+            fogMode = FogMode.ExponentialSquared,
+            fogDensity = 0.015f,
+            vignette = true,
+            vignetteIntensity = 0.4f,
+            gpuInstancing = true,
+            occlusionCulling = true,
+            lods = true,
+            lodLevelCount = 3,
+            textureStreaming = true,
+            maxTextureSize = 2048,
+            resolution = RenderResolution.Medium,
+            temporalAA = true
+        },
+        new GraphicsProfile()
+        {
+            preset = QualityPreset.High,
+            vsync = true,
+            targetFPS = 60,
+            hdr = true,
+            msaa = true,
+            msaaSamples = 4,
+            shadows = true,
+            realtimeGI = true,
+            bakedGI = true,
+            reflectionProbes = true,
+            lightProbes = true,
+            shadowDistance = 150f,
+            shadowResolution = 2048,
+            bloom = true,
+            bloomIntensity = 0.35f,
+            bloomThreshold = 0.6f,
+            colorGrading = true,
+            fog = true,
+            fogMode = FogMode.ExponentialSquared,
+            fogDensity = 0.01f,
+            vignette = true,
+            vignetteIntensity = 0.45f,
+            gpuInstancing = true,
+            occlusionCulling = true,
+            lods = true,
+            lodLevelCount = 4,
+            textureStreaming = true,
+            maxTextureSize = 4096,
+            resolution = RenderResolution.High,
+            temporalAA = true
+        },
+        new GraphicsProfile()
+        {
+            preset = QualityPreset.Ultra,
+            vsync = true,
+            targetFPS = 60,
+            hdr = true,
+            msaa = true,
+            msaaSamples = 8,
+            shadows = true,
+            realtimeGI = true,
+            bakedGI = true,
+            reflectionProbes = true,
+            lightProbes = true,
+            reflectionBounces = 4,
+            shadowDistance = 200f,
+            shadowResolution = 4096,
+            bloom = true,
+            bloomIntensity = 0.5f,
+            bloomThreshold = 0.4f,
+            colorGrading = true,
+            fog = true,
+            fogMode = FogMode.ExponentialSquared,
+            fogDensity = 0.008f,
+            vignette = true,
+            vignetteIntensity = 0.5f,
+            gpuInstancing = true,
+            occlusionCulling = true,
+            lods = true,
+            lodLevelCount = 5,
+            textureStreaming = true,
+            maxTextureSize = 8192,
+            resolution = RenderResolution.Ultra,
+            temporalAA = true
+        },
+        new GraphicsProfile()
+        {
+            preset = QualityPreset.Cinematic,
+            vsync = true,
+            targetFPS = 30,
+            hdr = true,
+            msaa = true,
+            msaaSamples = 8,
+            shadows = true,
+            realtimeGI = true,
+            bakedGI = true,
+            reflectionProbes = true,
+            lightProbes = true,
+            reflectionBounces = 8,
+            shadowDistance = 300f,
+            shadowResolution = 8192,
+            bloom = true,
+            bloomIntensity = 0.75f,
+            bloomThreshold = 0.2f,
+            colorGrading = true,
+            fog = true,
+            fogMode = FogMode.Volume,
+            fogDensity = 0.005f,
+            vignette = true,
+            vignetteIntensity = 0.6f,
+            gpuInstancing = true,
+            occlusionCulling = true,
+            lods = true,
+            lodLevelCount = 6,
+            textureStreaming = true,
+            maxTextureSize = 16384,
+            resolution = RenderResolution.Cinematic,
+            temporalAA = true
+        }
+    };
+    
+    // Get profile by preset
+    public static GraphicsProfile GetProfile(QualityPreset preset)
+    {
+        return presets[(int)preset];
+    }
+    
+    // Apply profile settings to QualitySettings and RenderSettings
+    public void Apply()
+    {
+        // Apply general settings
+        QualitySettings.vSyncCount = vsync ? 1 : 0;
+        Application.targetFrameRate = targetFPS;
+        
+        // Render pipeline settings
+        if (hdr) QualitySettings.activeColorSpace = ColorSpace.HDR;
+        if (msaa) QualitySettings.antiAliasing = msaaSamples;
+        else QualitySettings.antiAliasing = 0;
+        
+        // Shadow settings
+        if (shadows)
+        {
+            QualitySettings.shadowDistance = shadowDistance;
+            QualitySettings.shadowResolution = (ShadowResolution)shadowResolution;
+            QualitySettings.shadowCascades = (int)shadowCascades;
+        }
+        
+        // Fog settings
+        RenderSettings.fog = fog;
+        if (fog)
+        {
+            RenderSettings.fogMode = fogMode;
+            RenderSettings.fogDensity = fogDensity;
+            RenderSettings.fogColor = new Color(0.1f, 0.15f, 0.25f);
+        }
+        
+        // Profile-specific settings
+        switch (preset)
+        {
+            case QualityPreset.Low:
+                QualitySettings.maxRenderQueue = 3000;
+                break;
+            case QualityPreset.Medium:
+                QualitySettings.maxRenderQueue = 2000;
+                break;
+            case QualityPreset.High:
+                QualitySettings.maxRenderQueue = 1500;
+                break;
+            case QualityPreset.Ultra:
+                QualitySettings.maxRenderQueue = 1000;
+                break;
+            case QualityPreset.Cinematic:
+                QualitySettings.maxRenderQueue = 500;
+                break;
+        }
+    }
+}

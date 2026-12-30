@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0000000000000000e000000000000000, type: 3}
+  m_Name: BreakableRock
+  m_EditorClassIdentifier: 
+  type: 1
+  m_RenderMode: 0
+  m_Intensity: 1.0
+  m_Range: 0.0
+  m_Shadows: 2
+  m_ShadowStrength: 1.0
+  m_BounceIntensity: 1.0
+  cookie: {fileID: 0}
+  cookieRect: {x: 0, y: 0, width: 0, height: 0}
+  area: 1
+  spot: {angle: 45.0, falloff: 1.0, source: 2, target: 0}
+  drawHalo: 0
+  renderMode: 0
+  useAuxLight: 0
+  auxLight: {fileID: 0}
+  renderScale: 1.0
+  bias: 0.025
+  shadowBias: 0.05
+  shadowNormalBias: 0.05
+  shadowResolution: 1024
+  shadowClipTerminator: 0.0
+  shadowDarkness: 1.0
+  shadowBakedIndirect: 1
+  shadowCascades: 4
+  shadowDistance: 150
+  shadowRadius: 2.0
+  shadowProjection: 1
+  color: {r: 0.6, g: 0.55, b: 0.45, a: 1}
+  temperature: 6500
+  useTemperature: 1

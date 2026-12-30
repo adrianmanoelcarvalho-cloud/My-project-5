@@ -112,3 +112,13 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Backups locais e arquivos grandes fora do controle de versão
+*.rar
+/Backup*/
+/GFZAudioPack01/
+/[Aa]ssets/* backup*.unity
+/[Aa]ssets/* backup*.unity.meta
+
+# Python
+__pycache__/

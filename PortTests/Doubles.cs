@@ -23,15 +23,23 @@ namespace UnityEngine {
     public Vector3 forward;
     public static Quaternion LookRotation(Vector3 v)=>new(){forward=v.normalized};
  }
+ public class Mesh {
+    public string name;
+    public static implicit operator bool(Mesh mesh)=>mesh!=null;
+ }
+ public class SkinnedMeshRenderer { public Mesh sharedMesh; }
  public class Transform {
+    public SkinnedMeshRenderer skin;
+    public bool TryGetComponent<T>(out T value) where T:class { value=skin as T;return value!=null; }
     public Vector3 position=Vector3.up;
     public Quaternion rotation=Quaternion.LookRotation(new Vector3(0,0,1));
     public Vector3 forward=>rotation.forward;
  }
+ public enum CollisionFlags { Sides=1,Above=2,Below=4 }
  public class CharacterController {
     public Transform transform=new();
     public bool isGrounded=>transform.position.y<=1;
-    public void Move(Vector3 d){transform.position+=d;transform.position.y=MathF.Max(1,transform.position.y);}
+    public CollisionFlags Move(Vector3 d){transform.position+=d;transform.position.y=MathF.Max(1,transform.position.y);return isGrounded?CollisionFlags.Below:0;}
  }
  public struct Color {
     public Color(float a,float b,float c){}
@@ -48,9 +56,13 @@ namespace UnityEngine {
 }
 public class FightPose {
  public FightPose(Transform model){}
+ public void ApplyContact(string id,float time,float dt,CharacterController cc,object arena,bool ground,float speed)=>Apply(id,time,dt);
  public void Apply(string id,float time,float dt){if(!MotionData.Clips.ContainsKey(id))throw new Exception(id);}
 }
 public class Fighter {
+ public enum Cue { Transform, Warp, Dash, Swing, Parry }
+ public void Sfx(Cue cue,float gain=1f){}
+ public object ArenaSurface=>null;
  public Progression save=new();
  public Combatant[] team=new Combatant[2];
  public bool locked,wall;
@@ -63,5 +75,5 @@ public class Fighter {
  public void Fire(Combatant a,Vector3 d)=>shots++;
  public void Beam(Combatant a)=>ticks++;
  public bool Clashing(Combatant a)=>false;
- public void Impact(Combatant a,Combatant v,float dmg,bool block,float hitstop){}
+ public void Impact(Combatant a,Combatant v,float dmg,bool block,float hitstop,Strike id){}
 }

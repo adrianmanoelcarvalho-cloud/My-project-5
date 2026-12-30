@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "blender": {
+      "type": "stdio",
+      "command": "C:\\Users\\SnyX\\.local\\bin\\uvx.exe",
+      "args": ["mcp-for-blender"]
+    }
+  }
+}

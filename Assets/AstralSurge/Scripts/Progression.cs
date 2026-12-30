@@ -12,7 +12,7 @@ public sealed class Progression
     public int Next => (int)Math.Floor(80*Math.Pow(level,1.6)+.5);
     public void Gain(float amount)
     {
-        if(level>=50)return;
+        if(level>=50||float.IsNaN(amount)||float.IsInfinity(amount))return;
         xp+=Math.Max(0,amount);
         while(level<50 && xp>=Next){xp-=Next; level++; points+=3; skillPoints++;}
         if(level==50)xp=0;
@@ -21,12 +21,22 @@ public sealed class Progression
     {
         if(i<0||i>=6)return false;
         if(skill){
-            if(skillPoints==0||skills[i]>=Moves.Caps[i])return false;
+            if(skillPoints<=0||skills[i]>=Moves.Caps[i])return false;
             skills[i]++;skillPoints--;
         }else{
-            if(points==0)return false;
+            if(points<=0)return false;
             attrs[i]++;points--;
         }
+        return true;
+    }
+    public bool IsValid()
+    {
+        if(level<1||level>50||points<0||skillPoints<0||!(xp>=0&&xp<Next))return false;
+        if(attrs?.Length!=6||skills?.Length!=Moves.Caps.Length||
+           progress?.Length!=Moves.Goals.Length||done?.Length!=Moves.Goals.Length)return false;
+        for(int i=0;i<skills.Length;i++)
+            if(attrs[i]<=0||skills[i]<0||skills[i]>Moves.Caps[i])return false;
+        foreach(float n in progress)if(!(n>=0)||float.IsInfinity(n))return false;
         return true;
     }
     public int Check()

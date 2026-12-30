@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PortTests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+922bb2d0b4252fe1d36e7748bbdccec1eec68166")]
 [assembly: System.Reflection.AssemblyProductAttribute("PortTests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PortTests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

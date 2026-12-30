@@ -19,7 +19,7 @@ public partial class Fighter
     }
     readonly Shot[] shots=new Shot[24];
     readonly Ring[] sparks=new Ring[18];
-    readonly LineRenderer[] rays=new LineRenderer[4],auras=new LineRenderer[4];
+    readonly AuraFx[] auras=new AuraFx[4];
     int spark;
     float volume,intensity,pressure,duelTime;
     Combatant rival;
@@ -27,6 +27,15 @@ public partial class Fighter
     MaterialPropertyBlock props;
     AudioSource audioFx;
     AudioClip hit;
+    public enum Cue { Transform, Warp, Dash, Swing, Parry, Guard, Burst, Blast, Heavy, Punch }
+    readonly AudioClip[] cues=new AudioClip[System.Enum.GetNames(typeof(Cue)).Length];
+    public void Sfx(Cue cue,float gain=1f)
+    {
+        var clip=cues[(int)cue];
+        if(!clip){Sound(1);return;}
+        audioFx.pitch=1;
+        audioFx.PlayOneShot(clip,volume*gain);
+    }
     static readonly int TintId=Shader.PropertyToID("_BaseColor");
     static readonly int Emission=Shader.PropertyToID("_EmissionColor");
     void InitFx()
@@ -34,9 +43,11 @@ public partial class Fighter
         var shader=Shader.Find("Universal Render Pipeline/Lit");
         ink=new Material(shader);ink.EnableKeyword("_EMISSION");
         props=new MaterialPropertyBlock();
-        for(int i=0;i<4;i++){rays[i]=Line(2,.44f);auras[i]=Line(36,.055f);}
+        for(int i=0;i<4;i++)auras[i]=AuraFx.Create(transform);
+        InitKamehameha();
         for(int i=0;i<shots.Length;i++)shots[i]=new Shot{trail=Line(2,.32f)};
         for(int i=0;i<sparks.Length;i++)sparks[i]=new Ring{line=Line(30,.065f)};
+        for(int i=0;i<cues.Length;i++)cues[i]=Resources.Load<AudioClip>("GFZCombat/"+(Cue)i);
         audioFx=gameObject.AddComponent<AudioSource>();audioFx.playOnAwake=false;
         var data=new float[4800];var rng=new System.Random(74);
         for(int i=0;i<data.Length;i++){
@@ -45,7 +56,7 @@ public partial class Fighter
         }
         hit=AudioClip.Create("Impact",data.Length,1,24000,false);hit.SetData(data,0);
     }
-    void OnDestroy(){if(ink)Destroy(ink);if(hit)Destroy(hit);if(score!=null)Destroy(score.Clip);}
+    void OnDestroy(){ReleaseFinals();DestroyKamehameha();if(ink)Destroy(ink);if(hit)Destroy(hit);}
     void Sound(float pitch){audioFx.pitch=pitch;audioFx.PlayOneShot(hit,volume);}
     LineRenderer Line(int count,float width)
     {
@@ -127,20 +138,19 @@ public partial class Fighter
     void UpdateFx(float dt)
     {
         for(int i=0;i<4;i++){
-            var a=team[i];var ray=rays[i];var aura=auras[i];
-            ray.enabled=aura.enabled=false;
-            if(a==null||!a.Alive)continue;
+            var a=team[i];var aura=auras[i];
+            if(a==null||!a.Alive){aura.Hide();HideKamehameha(i);continue;}
             if(a.Beaming){
-                Paint(ray,a.Tint);ray.SetPosition(0,a.Pos+a.Aim*.55f);
                 Vector3 end=a.Pos+a.Aim*160;
                 if(Clashing(a))end=Vector3.Lerp(Hero.Pos,rival.Pos,pressure);
                 else if(ground&&ground.Raycast(new Ray(a.Pos,a.Aim),out var h,160))end=h.point;
-                ray.SetPosition(1,end);
+                ShowBeam(i,a,a.Pos+a.Aim*.55f,end,dt);
             }
-            if(a.Aura){
-                Paint(aura,a.Tint);
-                Circle(aura,a.Pos,cam.right*(.77f+.1f*Mathf.Sin(Time.time*18)),Vector3.up*1.28f);
-            }
+            else HideBeam(i);
+            ShowCharge(i,a,dt);
+            if(a.isKael) aura.UpdateKael(a.Pos,a.Aura,a.charging?1:a.form>0?.55f:1.35f,dt);
+            else if(a.Aura)aura.Show(a.Pos,a.Tint,a.charging?1:a.form>0?.55f:1.35f);
+            else aura.Hide();
         }
         foreach(var r in sparks)if(r.life>0){
             r.life-=dt;r.line.enabled=r.life>0;
@@ -153,7 +163,7 @@ public partial class Fighter
         rival=null;
         foreach(var p in shots){p.life=0;p.trail.enabled=false;p.owner=null;}
         foreach(var r in sparks){r.life=0;r.line.enabled=false;}
-        foreach(var l in rays)l.enabled=false;
-        foreach(var l in auras)l.enabled=false;
+        ResetKamehameha();
+        foreach(var l in auras)l.Hide(true);
     }
 }

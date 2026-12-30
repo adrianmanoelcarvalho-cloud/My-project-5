@@ -12,3 +12,4 @@ D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\r
 D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.pdb
 D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.genruntimeconfig.cache
 D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\ref\PortTests.dll
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.sourcelink.json

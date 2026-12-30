@@ -1,0 +1,147 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccf1aba9553839d41ae37dd52e9ebcce, type: 3}
+  m_Name: DustParticleSystem
+  m_EditorClassIdentifier: 
+  active: 1
+  simulateStartTime: 0
+  startTime: 0
+  playing: 1
+  useAutoSetParticleSize: 1
+  useUnscaledTime: 0
+  allowMainModule: 1
+  allowEmissionModule: 1
+  allowVelocityModule: 1
+  allowColorOverLifetimeModule: 1
+  allowSizeOverLifetimeModule: 1
+  allowShapeModule: 1
+  allowExternalForcesModule: 1
+  allowNoiseModule: 1
+  allowTriggersModule: 1
+--- !u!114 &-1234567890123456789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, type: 3}
+  m_Name: MainModule
+  m_EditorClassIdentifier: 
+  active: 1
+  rateOverTime: 5
+  rateOverDistance: 0
+  lifetime: 2
+  lifetimeRange: 1
+  startLifetime: 2
+  startLifetimeMultiplier: 1
+  startLifetime2: 1
+  startSize: 0.5f
+  startSize2: 0.5f
+  startColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  startColor2: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  startRotation3D: {x: 0, y: 0, z: 0}
+  startRotation3D2: {x: 0, y: 0, z: 0}
+  worldSpace: 0
+  pivot: {x: 0, y: 0, z: 0}
+  billboard Mode: 0
+  render Mode: 0
+  shadow Cast Shadows: 0
+  receive Shadows: 0
+  emit Inside Hemisphere: 1
+  horizontal Velocity: 0
+  vertical Velocity: 1
+  velocity over Lifetime: 0.5
+  limit Velocity Over Lifetime: 1
+  separate Axes: 1
+  sort Over Distance: 1
+  limit Size Over Lifetime: 1
+  limit Time: 30
+  limit Size: 1000
+  useAutoSetParticleSize: 1
+--- !u!114 &-1234567890123456790
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, type: 3}
+  m_Name: EmissionModule
+  m_EditorClassIdentifier: 
+  active: 1
+  rate over Lifetime: 10
+  rate over Distance: 0
+  rate over Time: 5
+  Enable: 1
+--- !u!114 &-1234567890123456791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceUser: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, type: 3}
+  m_Name: VelocityModule
+  m_EditorClassIdentifier: 
+  active: 1
+  over Lifetime: 0.5
+  over Time: 0.5
+  over Distance: 0
+  Velocity: {x: 0, y: 1, z: 0}
+  Velocity over Lifetime: {x: 0, y: 0.5, z: 0}
+  Velocity over Time: {x: 0, y: 0.5, z: 0}
+  Velocity over Distance: 0
+  Coefficient: 1
+  Multiplier: 1
+--- !u!114 &-1234567890123456792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, type: 3}
+  m_Name: SizeOverLifetimeModule
+  m_EditorClassIdentifier: 
+  active: 1
+  size over Lifetime: 1
+  size over Time: 0.5
+  size over Distance: 0
+  Multiplier: 1
+  Animationcurve: {mode: 0, gradient: {mode: 0, keys: {time: 0, value: 1}, {time: 1, value: 0.2}, mode: 2}}
+--- !u!114 &-1234567890123456793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, type: 3}
+  m_Name: ColorOverLifetimeModule
+  m_EditorClassIdentifier: 
+  active: 1
+  color over Lifetime: 1
+  color over Time: 0
+  color over Distance: 0
+  Gradient: {mode: 0, gradient: {mode: 0, keys: {time: 0, value: {r: 0.5, g: 0.5, b: 0.5, a: 1}}, {time: 1, value: {r: 0.3, g: 0.3, b: 0.3, a: 0}}, mode: 2}}

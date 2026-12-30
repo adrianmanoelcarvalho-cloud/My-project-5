@@ -10,11 +10,11 @@
         "projectUniqueName": "D:\\GRAND FIGHT\\jogo versao inicial\\My project (5)\\PortTests\\PortTests.csproj",
         "projectName": "PortTests",
         "projectPath": "D:\\GRAND FIGHT\\jogo versao inicial\\My project (5)\\PortTests\\PortTests.csproj",
-        "packagesPath": "C:\\Users\\SnyX\\AppData\\Local\\Temp\\gfz-tests\\.nuget\\packages\\",
+        "packagesPath": "C:\\Users\\SnyX\\.nuget\\packages\\",
         "outputPath": "D:\\GRAND FIGHT\\jogo versao inicial\\My project (5)\\PortTests\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\SnyX\\AppData\\Local\\Temp\\gfz-tests\\NuGet\\NuGet.Config"
+          "C:\\Users\\SnyX\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"

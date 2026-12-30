@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0000000000000000e000000000000000, type: 3}
+  m_Name: WindZone
+  m_EditorClassIdentifier: 
+  type: 3
+  center: {x: 0, y: 0, z: 0}
+  size: 100
+  direction: {x: 0, y: 1, z: 0}
+  bottomSpeed: 2
+  topSpeed: 5
+  size Gradient: {mode: 0, gradient: {mode: 0, keys: {time: 0, value: 0}, {time: 1, value: 100}, mode: 2}}
+  velocity Gradient: {mode: 0, gradient: {mode: 0, keys: {time: 0, value: 2}, {time: 1, value: 5}, mode: 2}}
+  tint: {r: 0.8, g: 0.8, b: 1, a: 1}
+  flaps: 1
+  seed: 0
+  animation Speed: 1

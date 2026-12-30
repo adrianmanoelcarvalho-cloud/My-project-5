@@ -8,7 +8,7 @@ public partial class Fighter : MonoBehaviour
     public readonly Combatant[] team=new Combatant[4];
     public Progression save;
     public bool locked;
-    enum ScreenMode { Menu, Playing, Pause, Defeat }
+    enum ScreenMode { Menu, Playing, Pause, Defeat, Cleared, Story }
     ScreenMode mode;
     bool training,lyra;
     int wave,page;
@@ -19,12 +19,25 @@ public partial class Fighter : MonoBehaviour
     readonly Transform[] models=new Transform[4];
     FollowCamera rig;
     ArenaMusic score;
-    AudioSource music;
+
     float musicVolume;
     MeshCollider ground;
+    public Collider ArenaSurface=>ground;
     Combatant Hero=>team[0];
     string Key=>lyra?"GFZ.Lyra.1":"GFZ.Kael.1";
     static readonly string[] roles={"Brutamontes","Duelista","Atirador","Chefe","Treino"};
+    #if UNITY_EDITOR
+    // Domain reload drops runtime-only combatants and effects.
+    void OnEnable()
+    {
+        if(!Application.isPlaying||!rig||save==null||score!=null)return;
+        var scene=gameObject.scene;
+        if(!scene.isLoaded||scene.buildIndex<0||UnityEngine.SceneManagement.SceneManager.sceneCount!=1)return;
+        Debug.LogWarning("Scripts recompilados. Reiniciando a cena para reconstruir o combate.");
+        enabled=false;
+        UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+    }
+    #endif
     void Start()
     {
         rig=cam.GetComponent<FollowCamera>();
@@ -39,6 +52,7 @@ public partial class Fighter : MonoBehaviour
         for(int i=2;i<4;i++){
             bodies[i]=Instantiate(bodies[1]);models[i]=bodies[i].transform.GetChild(0);
         }
+        InstallHeroes();
         for(int i=1;i<4;i++)bodies[i].gameObject.SetActive(false);
         rig.sensitivity=PlayerPrefs.GetFloat("GFZ.sens",.12f);
         rig.distance=PlayerPrefs.GetFloat("GFZ.zoom",9);
@@ -49,17 +63,23 @@ public partial class Fighter : MonoBehaviour
         rig.dynamicFov=PlayerPrefs.GetInt("GFZ.dynamic",1)!=0;
         Load();InitFx();
         musicVolume=PlayerPrefs.GetFloat("GFZ.music",.5f);
-        score=new ArenaMusic();
-        music=gameObject.AddComponent<AudioSource>();
-        music.clip=score.Clip;music.loop=true;music.playOnAwake=false;music.volume=musicVolume*.245f;
+        score=new ArenaMusic(gameObject,musicVolume);
         SetMode(ScreenMode.Menu);
     }
     void Load()
     {
         save=null;
         if(PlayerPrefs.HasKey(Key)){
-            try{save=JsonUtility.FromJson<Progression>(PlayerPrefs.GetString(Key));}
-            catch(System.ArgumentException){Debug.LogWarning("Perfil ilegível.");}
+            string raw=PlayerPrefs.GetString(Key);
+            try{save=JsonUtility.FromJson<Progression>(raw);}
+            catch(System.ArgumentException ex){Debug.LogWarning(ex.Message);}
+            if(save==null||!save.IsValid()){
+                string backup=Key+".invalid."+System.Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(backup,raw);
+                PlayerPrefs.Save();
+                Debug.LogWarning("Perfil inválido preservado em "+backup+". Iniciando novo perfil.");
+                save=null;
+            }
         }
         save??=Progression.New(lyra);
     }
@@ -75,16 +95,14 @@ public partial class Fighter : MonoBehaviour
         PlayerPrefs.SetFloat("GFZ.music",musicVolume);
         PlayerPrefs.Save();
     }
-    void OnDisable(){Save();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
-    void OnApplicationFocus(bool active){if(!active&&mode==ScreenMode.Playing)SetMode(ScreenMode.Pause);}
+    void OnDisable(){preview?.Dispose();preview=null;Save();Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+    void OnApplicationFocus(bool active){if(!active&&isActiveAndEnabled&&score!=null&&mode==ScreenMode.Playing)SetMode(ScreenMode.Pause);}
     void SetMode(ScreenMode next)
     {
-        mode=next;page=0;bool play=mode==ScreenMode.Playing;
+        mode=next;MenuPage(0);bool play=mode==ScreenMode.Playing;
         rig.active=play;Cursor.lockState=play?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!play;
-        if(next==ScreenMode.Menu||next==ScreenMode.Defeat)music.Stop();
-        else if(!play)music.Pause();
-        else if(music.timeSamples>0)music.UnPause();
-        else music.Play();
+        if(next==ScreenMode.Menu||next==ScreenMode.Defeat||next==ScreenMode.Cleared)score.Stop();
+        else score.Pause(!play);
         if(!play)Save();
     }
     void Choose()
@@ -99,19 +117,25 @@ public partial class Fighter : MonoBehaviour
     }
     void Clear(int i)
     {
+        if(i==1&&guardianBody){
+            guardianBody.SetActive(false);Destroy(guardianBody);guardianBody=null;
+            models[1].gameObject.SetActive(true);
+        }
         if(team[i]!=null)team[i].pose.Reset();
+        ClearScrel(i);
         team[i]=null;
         if(i>0)bodies[i].gameObject.SetActive(false);
     }
     void ReturnMenu()
     {
+        story=false;
         for(int i=0;i<4;i++)Clear(i);
         ResetFx();rig.ResetView();Place(bodies[0],Vector3.zero,false);
         transform.rotation=Quaternion.identity;SetMode(ScreenMode.Menu);
     }
     void Begin(bool practice)
     {
-        ReturnMenu();training=practice;wave=0;locked=false;stop=slow=autosave=0;
+        ReturnMenu();training=practice;wave=sector*4;locked=false;stop=slow=autosave=0;
         team[0]=new Combatant(this,bodies[0],models[0],-1,save.Player);
         Spawn();SetMode(ScreenMode.Playing);
     }
@@ -120,30 +144,36 @@ public partial class Fighter : MonoBehaviour
         if(!training)wave++;
         nextWave=-1;ResetFx();
         int count=training?1:Stats.Count(wave);
-        score.intensity=Mathf.Min(1,count*.4f);
+        score.StartWave(!training && Stats.Role(wave,0)==3);
         for(int i=1;i<4;i++){
             Clear(i);if(i>count)continue;
             int role=training?4:Stats.Role(wave,i-1);
             float tier=training?1+save.level*.12f:Stats.Tier(wave);
             var cc=bodies[i];cc.gameObject.SetActive(true);
+            var enemyModel=EnemyVisual(i,role);
             Vector3 spawn=Hero.Pos+Quaternion.Euler(0,55*(i-1),0)*transform.forward*(training?5:10);
             if(Combatant.Flat(spawn).magnitude>55)spawn=Hero.Pos-transform.forward*9+transform.right*(i-1)*3;
             Place(cc,spawn,false);cc.transform.rotation=Quaternion.LookRotation(Combatant.Flat(Hero.Pos-cc.transform.position).normalized);
-            team[i]=new Combatant(this,cc,models[i],role,Stats.Enemy(role,tier)){target=Hero};
+            team[i]=new Combatant(this,cc,enemyModel,role,Stats.Enemy(role,tier)){target=Hero};
             think[i]=.6f+i*.2f;defend[i]=0;
         }
-        Hero.target=team[1];Notice(training?"Treino livre":wave%4==0?$"Onda {wave}   •   Chefe":$"Onda {wave}");
+        if(!training&&team[1].role==3)ShowGuardian();
+        Hero.target=team[1];Notice(training?"Treino livre":wave%4==0?$"Duelo final   •   {Guardian}":$"Onda {wave}");
     }
     public void Place(CharacterController cc,Vector3 destination,bool airborne)
     {
-        Vector3 xz=Vector3.ClampMagnitude(Combatant.Flat(destination),64);
-        float floor=1;
+        Vector3 xz=Vector3.ClampMagnitude(Combatant.Flat(destination),ArenaSea.Radius-1);
+        float sole=cc.height*.5f-cc.center.y;
+        float floor=sole;
         if(ground){
-            if(!ground.Raycast(new Ray(xz+Vector3.up*115,Vector3.down),out var hit,170)||hit.normal.y<.55f)
+            if(!ground.Raycast(new Ray(xz+Vector3.up*115,Vector3.down),out var hit,170)||hit.normal.y<.55f){
                 xz=Vector3.zero;
-            else floor=hit.point.y+1;
+                ground.Raycast(new Ray(Vector3.up*115,Vector3.down),out hit,170);
+            }
+            floor=hit.point.y+sole+.005f;
         }
         cc.enabled=false;cc.transform.position=xz+Vector3.up*(airborne?Mathf.Max(destination.y,floor):floor);cc.enabled=true;
+        if(!airborne)cc.Move(Vector3.down*.025f);
     }
     public bool Wall(Vector3 a,Vector3 b)=>ground&&ground.Raycast(new Ray(a,b-a),out _,Vector3.Distance(a,b));
     void SelectTarget(bool cycle)
@@ -187,7 +217,7 @@ public partial class Fighter : MonoBehaviour
     {
         var e=team[index];if(e.role==4)return default;
         Vector3 delta=Hero.Pos-e.Pos;float range=delta.magnitude;
-        bool sniper=e.role==2,boss=e.role==3;
+        bool boss=e.role==3,sniper=e.role==2||(boss&&sector==1);
         Vector3 toward=Combatant.Flat(delta).normalized;
         var input=new Intent{hold=true,run=range>15,vertical=Mathf.Clamp(delta.y,-1,1),
             move=range>(sniper?16:2.2f)?toward:sniper&&range<9?-toward:Vector3.zero,
@@ -199,7 +229,7 @@ public partial class Fighter : MonoBehaviour
             if(boss&&e.form==0&&e.hp<e.stats.hp*.5f&&e.energy>=20)input.action=Command.Transform;
             else if(e.counter>0)input.action=Command.Light;
             else if(range<5&&Hero.strike!=Strike.None&&roll<.23f)defend[index]=.43f;
-            else if(range<4)input.action=roll<(e.role==0?.37f:.15f)?Command.Heavy:Command.Light;
+            else if(range<4)input.action=roll<(boss&&sector==0?.6f:e.role==0?.37f:.15f)?Command.Heavy:Command.Light;
             else if((range>26||Wall(e.Pos,Hero.Pos))&&e.tpCD<=0)input.action=Command.Teleport;
             else if((boss||sniper)&&e.energy>45&&e.specialCD<=0&&roll<.45f)input.action=Command.Special;
             else if(sniper||roll<.3f)input.action=Command.Blast;
@@ -212,19 +242,21 @@ public partial class Fighter : MonoBehaviour
     {
         var k=Keyboard.current;var m=Mouse.current;
         var pad=Gamepad.current;
-        if(mode==ScreenMode.Menu&&page==0){
-            if(k?.enterKey.wasPressedThisFrame==true||pad?.startButton.wasPressedThisFrame==true){Begin(false);return;}
-            if(k?.digit2Key.wasPressedThisFrame==true||pad?.buttonNorth.wasPressedThisFrame==true){Begin(true);return;}
-            if(pad?.buttonWest.wasPressedThisFrame==true){Choose();return;}
-        }
-        if(k?.escapeKey.wasPressedThisFrame==true||k?.pKey.wasPressedThisFrame==true||pad?.startButton.wasPressedThisFrame==true){
-            if(mode==ScreenMode.Playing)SetMode(ScreenMode.Pause);
-            else if(mode==ScreenMode.Pause)SetMode(ScreenMode.Playing);
-            else if(mode==ScreenMode.Defeat)ReturnMenu();
-            else page=0;
+        if(mode==ScreenMode.Story){
+            if(k?.escapeKey.wasPressedThisFrame==true||pad?.buttonEast.wasPressedThisFrame==true){ReturnMenu();return;}
+            if(k?.enterKey.wasPressedThisFrame==true||pad?.buttonSouth.wasPressedThisFrame==true)AdvanceStory();
             return;
         }
-        if(mode!=ScreenMode.Playing)return;
+        if(mode!=ScreenMode.Playing){
+            UpdateDuelMenu(k,pad);
+            return;
+        }
+        if(k?.escapeKey.wasPressedThisFrame==true||k?.pKey.wasPressedThisFrame==true||pad?.startButton.wasPressedThisFrame==true){
+            SetMode(ScreenMode.Pause);
+            return;
+        }
+        if(team[1]!=null && team[1].role==3 && team[1].Alive) score.BossHealth((float)team[1].hp/team[1].stats.hp);
+        score.Tick(Time.unscaledDeltaTime);
         var input=Controls(k,m);
         rig.boost=input.run&&input.move.sqrMagnitude>.1f?(Hero.flying?12:5):0;if(rival!=null&&input.action==Command.Special){pressure+=.045f;input.action=Command.None;}
         Hero.Queue(input);
@@ -249,6 +281,7 @@ public partial class Fighter : MonoBehaviour
         if(mission>=0)Notice(Moves.MissionNames[mission]+"   +"+Moves.Rewards[mission]+" XP");
         if(save.level!=oldLevel)Hero.Refresh();
         foreach(var actor in team)actor?.Animate(dt);
+        PoseGuardian();
         UpdateFx(dt);
         if(!Hero.Alive){SetMode(ScreenMode.Defeat);return;}
         if(nextWave>=0){
@@ -257,11 +290,13 @@ public partial class Fighter : MonoBehaviour
             bool alive=false;
             for(int i=1;i<4;i++)if(team[i]!=null&&team[i].Alive)alive=true;
             if(!alive){
+                if(story){FinishStoryFight();return;}
                 nextWave=training?.5f:4;
                 if(!training){
                     save.progress[6]=Mathf.Max(save.progress[6],wave);
                     Hero.hp=Mathf.Min(Hero.stats.hp,Hero.hp+Hero.stats.hp*.35f);
                     Hero.energy=Mathf.Min(Hero.stats.energy,Hero.energy+Hero.stats.energy*.35f);
+                    if(wave%4==0){SetMode(ScreenMode.Cleared);return;}
                     Notice($"Onda {wave} concluída");Save();
                 }
             }
@@ -269,11 +304,11 @@ public partial class Fighter : MonoBehaviour
     }
     public void Notice(string msg){message=msg;messageTime=2.2f;}
     public void Freeze(float duration){stop=Mathf.Max(stop,duration);}
-    public void Impact(Combatant a,Combatant v,float damage,bool guarded,float duration)
+    public void Impact(Combatant a,Combatant v,float damage,bool guarded,float duration,Strike id)
     {
         Pulse(v.Pos,guarded?Color.cyan:a.Tint,guarded?1.1f:2);
         Freeze(duration);rig.shake=intensity*(guarded?.03f:.1f);
-        ShowDamage(v.Pos,damage);Sound(guarded?1.35f:.75f);
+        ShowDamage(v.Pos,damage);Sfx(guarded?Cue.Guard:id==Strike.special?Cue.Burst:id==Strike.blast?Cue.Blast:id==Strike.heavy?Cue.Heavy:Cue.Punch);
         if(!v.Alive){v.cc.enabled=false;if(rig.focusEnemy==v.root)rig.focusEnemy=null;}
         if(!a.Player)return;
         int level=save.level;
@@ -288,4 +323,3 @@ public partial class Fighter : MonoBehaviour
         if(level!=save.level){a.Refresh();a.hp=Mathf.Min(a.stats.hp,a.hp+a.stats.hp*.3f);Pulse(a.Pos,Gold,3);Notice("Nível "+save.level);}
     }
 }
-

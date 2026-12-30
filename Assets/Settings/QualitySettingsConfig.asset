@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de640fe3d0db1804a85f9fc8f5cadab6, type: 3}
+  m_Name: QualitySettingsConfig
+  m_EditorClassIdentifier: 
+  activeGraphicsProfile: {fileID: 0}
+  currentPreset: 2
+  autoApplyOnPlay: 1
+  lowPreset: {fileID: 0}
+  mediumPreset: {fileID: 0}
+  highPreset: {fileID: 0}
+  ultraPreset: {fileID: 0}
+  cinematicPreset: {fileID: 0}
+  vsync: 1
+  vsyncCount: 1
+  targetFrameRate: 60
+  hdr: 1
+  msaa: 1
+  msaaSamples: 4
+  shadows: 1
+  realtimeGI: 1
+  bakedGI: 1
+  reflectionProbes: 1
+  lightProbes: 1
+  shadowDistance: 150
+  shadowResolution: 2048
+  shadowCascades: 4
+  bloom: 1
+  bloomIntensity: 0.35
+  bloomThreshold: 0.6
+  colorGrading: 1
+  fog: 1
+  fogMode: 3
+  fogDensity: 0.015
+  vignette: 1
+  vignetteIntensity: 0.4
+  gpuInstancing: 1
+  occlusionCulling: 1
+  lods: 1
+  lodLevelCount: 4
+  textureStreaming: 1
+  maxTextureSize: 4096
+  resolution: 3
+  temporalAA: 1

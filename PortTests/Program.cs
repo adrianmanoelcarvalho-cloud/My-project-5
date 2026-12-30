@@ -19,6 +19,20 @@ static class Checks
         for(int j=0;j<n;j++){a.Tick(i,.01f);a.Animate(.01f);}
     }
     static void Main(){
+        Test(Progression.New(true).IsValid()&&Progression.New(false).IsValid(),"fresh profiles");
+        Test(!new Progression{skills=null}.IsValid(),"missing skills");
+        Test(!new Progression{attrs=new int[2]}.IsValid(),"short attrs");
+        Test(!new Progression{progress=new float[7]}.IsValid(),"short missions");
+        Test(!new Progression{done=new bool[9]}.IsValid(),"extra flags");
+        Test(!new Progression{xp=float.NaN}.IsValid(),"invalid stored XP");
+        Test(!new Progression{level=0}.IsValid(),"invalid level");
+        var bad=Progression.New(false);
+        bad.points=-1;
+        Test(!bad.Spend(0,false),"negative balance must not buy attributes");
+        bad.skillPoints=-1;
+        Test(!bad.Spend(0,true),"negative balance must not buy skills");
+        bad.Gain(float.NaN);
+        Test(bad.xp==0,"invalid XP ignored");
         foreach(var m in Moves.Data){
             Test(Math.Abs(m.Total-MotionData.Clips[m.Id].duration)<.0001,m.Id+" duration");
             Test(!m.Cancel(m.Windup+m.Active+m.Delay-.001f)&&m.Cancel(m.Windup+m.Active+m.Delay+.001f),m.Id+" cancel");
