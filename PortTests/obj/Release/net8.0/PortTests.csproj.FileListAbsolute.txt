@@ -1,0 +1,14 @@
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\bin\Release\net8.0\PortTests.exe
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\bin\Release\net8.0\PortTests.deps.json
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\bin\Release\net8.0\PortTests.runtimeconfig.json
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\bin\Release\net8.0\PortTests.dll
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\bin\Release\net8.0\PortTests.pdb
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.GeneratedMSBuildEditorConfig.editorconfig
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.AssemblyInfoInputs.cache
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.AssemblyInfo.cs
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.csproj.CoreCompileInputs.cache
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.dll
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\refint\PortTests.dll
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.pdb
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\PortTests.genruntimeconfig.cache
+D:\GRAND FIGHT\jogo versao inicial\My project (5)\PortTests\obj\Release\net8.0\ref\PortTests.dll
