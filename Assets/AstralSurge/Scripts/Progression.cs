@@ -17,6 +17,12 @@ public sealed class Progression
         while(level<50 && xp>=Next){xp-=Next; level++; points+=3; skillPoints++;}
         if(level==50)xp=0;
     }
+    // Protect the integer part of Player stats, including future level ups.
+    static bool SafeAttribute(int index,int value) => value>0 && index switch {
+        0=>300L+28L*value+10L*50<=int.MaxValue,
+        1=>70L+3L*value+50<=int.MaxValue,
+        _=>true
+    };
     public bool Spend(int i,bool skill)
     {
         if(i<0||i>=6)return false;
@@ -24,18 +30,19 @@ public sealed class Progression
             if(skillPoints<=0||skills[i]>=Moves.Caps[i])return false;
             skills[i]++;skillPoints--;
         }else{
-            if(points<=0)return false;
+            if(points<=0||attrs[i]==int.MaxValue||!SafeAttribute(i,attrs[i]+1))return false;
             attrs[i]++;points--;
         }
         return true;
     }
     public bool IsValid()
     {
-        if(level<1||level>50||points<0||skillPoints<0||!(xp>=0&&xp<Next))return false;
+        if(level<1||level>50||points<0||points>int.MaxValue-3*(50-level)||
+           skillPoints<0||skillPoints>int.MaxValue-(50-level)||!(xp>=0&&xp<Next))return false;
         if(attrs?.Length!=6||skills?.Length!=Moves.Caps.Length||
            progress?.Length!=Moves.Goals.Length||done?.Length!=Moves.Goals.Length)return false;
         for(int i=0;i<skills.Length;i++)
-            if(attrs[i]<=0||skills[i]<0||skills[i]>Moves.Caps[i])return false;
+            if(!SafeAttribute(i,attrs[i])||skills[i]<0||skills[i]>Moves.Caps[i])return false;
         foreach(float n in progress)if(!(n>=0)||float.IsInfinity(n))return false;
         return true;
     }

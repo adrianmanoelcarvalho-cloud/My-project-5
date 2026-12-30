@@ -42,6 +42,9 @@ public sealed class Move
     public float Total => Windup + Active + Recover;
     public bool Cancel(float t) => t >= Windup + Active + Delay;
 }
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 public static class Moves
 {
     public static readonly Move[] Data = {

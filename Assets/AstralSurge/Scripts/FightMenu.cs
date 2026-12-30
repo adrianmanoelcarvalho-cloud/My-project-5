@@ -73,7 +73,7 @@ public partial class Fighter
         var hero=Hero;
         float hp=Mathf.Clamp01(hero.hp/Mathf.Max(1f,hero.stats.hp));
         float ki=Mathf.Clamp01(hero.energy/Mathf.Max(1f,hero.stats.energy));
-        float xp=Mathf.Clamp01((float)save.xp/Mathf.Max(1f,save.Next));
+        float xp=save.level>=50?1:Mathf.Clamp01(save.xp/save.Next);
         if(lastHudFrame!=Time.frameCount){
             trailHealth=lastHudFrame==Time.frameCount-1?Mathf.Max(hp,trailHealth-Time.deltaTime*.48f):hp;
             lastHudFrame=Time.frameCount;
@@ -110,7 +110,7 @@ public partial class Fighter
                 DrawStrip(cell,139+i*23,8,23,12,xp*6-i);
             }
             GUI.color=Color.white;
-        }else Bar(126,duelStyle==0?57:68,152,save.xp,save.Next,Blue);
+        }else Bar(126,duelStyle==0?57:68,152,xp,1,Blue);
         float levelX=pulse?3:duelStyle==1?48:15;
         Fill(levelX,68,43,29,Ink);
         Text(levelX,61,43,save.level.ToString(),25,Gold,TextAnchor.MiddleCenter);
@@ -124,7 +124,8 @@ public partial class Fighter
     {
         var h=Hero;
         if(Event.current.type==EventType.Repaint) DrawDuelHud();
-        Text(435,27,410,story?"CAPÍTULO 1   /   "+(storyStep==1?"PATRULHA":"PASSAGEM"):SectorName+"   /   "+(training?"TREINO":wave%4==0?"FINAL":"ONDA "+((wave-1)%4+1)+" DE 4"),21,White,TextAnchor.MiddleCenter);
+        Fill(572,24,330,40,Ink);
+        Text(572,28,330,story?"CAPÍTULO 1   /   "+(storyStep==1?"PATRULHA":"PASSAGEM"):SectorName+"   /   "+(training?"TREINO":wave%4==0?"FINAL":"ONDA "+((wave-1)%4+1)+" DE 4"),17,White,TextAnchor.MiddleCenter);
         if(messageTime>0)Text(280,153,720,message,20,Gold,TextAnchor.MiddleCenter);
         if(h.combo>1)Text(42,163,280,h.combo+"  ACERTOS",27,Gold);
         if(rival!=null)Bar(440,212,400,pressure,1,Blue);
@@ -136,10 +137,10 @@ public partial class Fighter
             Bar(928,y+39,310,e.hp,e.stats.hp,Red);
         }
         foreach(var r in sparks)if(r.life>0&&r.label!=null){
-            var p=cam.GetComponent<Camera>().WorldToViewportPoint(r.pos+Vector3.up*(1.4f-r.life*3));
+            var p=gameCamera.WorldToViewportPoint(r.pos+Vector3.up*(1.4f-r.life*3));
             if(p.z>0)Text((p.x-.5f)*Screen.width/GUI.matrix.m00+600,(.5f-p.y)*Screen.height/GUI.matrix.m11+360,80,r.label,23,Gold,TextAnchor.MiddleCenter);
         }
-        Fill(275,646,730,49,Ink);
-        Text(275,654,730,"Q  Esquiva     E  Teleporte     X  Defesa     Z  Energia     R  Rajada     G  Especial     T  Forma     P  Pausa",15,White,TextAnchor.MiddleCenter);
+        Fill(145,646,990,49,Ink);
+        Text(145,654,990,"Q  Esquiva     E  Teleporte     X  Defesa     Z  Energia     R  Rajada     G  Especial     T  Forma     P  Pausa",15,White,TextAnchor.MiddleCenter);
     }
 }

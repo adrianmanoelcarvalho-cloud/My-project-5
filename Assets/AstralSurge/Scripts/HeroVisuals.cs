@@ -2,6 +2,9 @@ using UnityEngine;
 
 public partial class Fighter
 {
+    [Tooltip("Mantém o modelo de Kael escolhido na cena em vez do visual Azul.")]
+    public bool useSceneKael;
+
     // Substitute only scene instances. Keep the serialized avatars as a fallback.
     static Transform HeroVisual(Transform original, string resource, string hero)
     {
@@ -23,7 +26,7 @@ public partial class Fighter
 
     void InstallHeroes()
     {
-        models[0]=HeroVisual(models[0],"Azul","Kael Arden");
+        if(!useSceneKael)models[0]=HeroVisual(models[0],"Azul","Kael Arden");
         for(int i=1;i<models.Length;i++)
             models[i]=HeroVisual(models[i],"Vinho","Lyra Voss");
     }

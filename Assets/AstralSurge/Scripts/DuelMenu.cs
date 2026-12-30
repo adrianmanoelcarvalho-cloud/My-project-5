@@ -146,7 +146,7 @@ public partial class Fighter
         }
         if (page == 0 && home) {
             preview ??= new DuelPreview();
-            preview.Show(lyra, !reducedMotion);
+            preview.Show(lyra, !reducedMotion, useSceneKael && !lyra ? models[0] : null);
             if (pad?.startButton.wasPressedThisFrame == true) { Begin(false); return; }
             if (k?.digit2Key.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true) { Begin(true); return; }
             if (k?.mKey.wasPressedThisFrame == true || pad?.rightShoulder.wasPressedThisFrame == true) { ActivateRow(7); return; }

@@ -33,7 +33,7 @@ public sealed class Combatant
     float lifetime,jumpBuffer,chain,comboTime,stunAge,hurtWindow,transformCD,phase,dash,warp,beamTick,land,walkTime;
     int pending,hurtCount,gauge;
     bool warped;
-    float groundSpeed,airTime;
+    float groundSpeed,airTime,knockoutTime;
     bool backing;
     Strike previous=Strike.None;
     int hitMask;
@@ -273,10 +273,17 @@ public sealed class Combatant
         }
         game.Impact(a,this,dmg,guarded,m.Hitstop,id);
     }
+    public void FinishKnockout(float dt)
+    {
+        if(!Alive&&knockoutTime<MotionData.Clips["dead"].duration)Animate(dt);
+    }
     public void Animate(float dt)
     {
         float t=walkTime;string clip;
-        if(!Alive)clip="dead";
+        if(!Alive){
+            clip="dead";
+            t=knockoutTime=Mathf.Min(knockoutTime+dt,MotionData.Clips[clip].duration);
+        }
         else if(stun>0){clip="hurt";t=stunAge;}
         else if(strike!=Strike.None){clip=Moves.Get(strike).Id;t=elapsed;}
         else if(phase>0){clip="transform";t=1.5f-phase;}

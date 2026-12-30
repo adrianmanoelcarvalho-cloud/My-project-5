@@ -125,3 +125,35 @@ CS0260 voltou. Fighter, FightPose e FightEffects tinham hashes idênticos ao bac
 - LyraVi.bytes contém 12 clipes adaptados do SYF.ean do Vi Moveset. Mapeamento no script ../LyraVi/build.py. Apenas modelos Lyra usam esse banco. Os demais movimentos, incluindo o especial, continuam no banco comum.
 - Vi2.log na cópia isolada do Unity registrou 12 clipes exclusivos para Lyra, zero para Kael e Screl. Verificados 17 movimentos, contato no plano e na rampa de 14 graus e inclinação da cabeça de Lyra em repouso de -1,92 a 3,62 graus.
 - Scripts do projeto principal compilados sem erros. Ainda falta conferir a sequência de golpes durante uma partida no Play.
+
+# Grand Fighter Z — recuperação e revisão de 30/12/2026
+
+O projeto principal é `D:\GRAND FIGHT\jogo versao inicial\My project (5)`. A cena de jogo é `Assets/versa 1.unity`. A cena 23 contém câmera e luz. Os visuais Azul e Vinho são instalados em Play Mode. A cena salva mantém os modelos de reserva.
+
+## Diagnóstico
+
+O Unity registrou CS0103 em ArenaData.cs. O importador também deixou um objeto de erro no lugar da malha do mapa. O arquivo FBX original coincidiu com duas cópias anteriores. Durante a reimportação, o gerador de UVs de iluminação ficou ocupado e foi encerrado. Uma segunda instância órfã também foi encerrada. A importação após desativar somente a geração de UVs secundárias levou 5,536 s na reabertura do editor. As coordenadas de textura originais foram mantidas. Se futuramente a arena passar a usar iluminação pré-calculada, revisar as UVs para esse fim.
+
+## Evidências no projeto principal
+
+| Área | Problema e mudança | Resultado observado |
+|---|---|---|
+| Compilação e mapa | Qualificação de ScriptableObject.CreateInstance e ajuste de model.fbx.meta | 1.151.745 vértices, textura BaseColor, malha visual e colisão válidas |
+| Troca de arena | O Vale continuava desenhado após desativar apenas o filho de colisão. O ciclo seguinte começava na onda 9. FightFinals.cs agora alterna a raiz e reinicia pela rotina comum | Onda 5 no Vale e onda 1 na volta. Raiz do Vale inativa na Ilha e testes de chão válidos nos dois mapas |
+| Cenário | ArenaOne.cs e ArenaSea.cs recriam o mar e as barreiras ao carregar a cena e liberam os recursos gerados | Mar, céu e 64 barreiras presentes após recompilação |
+| Personagens | Modelos e esqueletos conferidos. Escolha manual de Kael protegida por salvamento prévio e Undo | AzulBody e VinhoBody visíveis em treino. Troca para Lyra validada no menu |
+| História e chefes | Chamadas de teste às rotinas de jogo no Play Mode, com transições forçadas | Abertura da história, Screl Musgo, Varkon e Oráculo de Âmbar. XP inalterado durante o teste de transição |
+| HUD e menu | Separados título e barras, ampliada a faixa de comandos. Corrigidas barra de XP no nível máximo e pose com movimento reduzido | Capturas do menu e treino no Unity |
+| Câmera e controle | Tratamento de alvo na vertical, zoom travado e camada de parede invisível | Compilou. Falta conferir todas as situações de controle manual |
+| Combate e perfis | Relógio próprio para a animação de derrota e validação de atributos com risco de estouro | 168 verificações de lógica aprovadas, incluindo cinco novas |
+| Animações | compare.cjs passou a distinguir poses próprias do Unity das que seguem a referência web e verifica os esqueletos usados | 409 verificações aprovadas |
+| Destruição | Corrigidos índices, material da cratera, física e descarte de fragmentos | Em objeto temporário na cena, com e sem pré-alocação, foram gerados 3 fragmentos e 48 triângulos com normais para cima. Objeto removido após teste |
+| Componentes opcionais | ArenaLoader, ArenaLOD e FootIK receberam correções de validação, material e posicionamento | Compilados. Não foram adicionados à cena principal |
+
+## Verificação e limites
+
+A revisão cobriu os 28 scripts C# de jogo e quatro scripts próprios de editor. A verificação de sintaxe leu 12 ferramentas Python sem executá-las. Os comandos de regressão foram `dotnet build PortTests/PortTests.csproj --artifacts-path Library/PortTestsQA -c Release`, execução da DLL gerada, `node PortTests/compare.cjs` e `git diff --check -- Assets/AstralSurge PortTests`. As duas suítes somam 577 verificações. A última consulta ao console do jogo não mostrou erros. O Unity registrou aviso de reinício por recompilação e o serviço de licenças registrou mensagens de consulta de permissões sem impedir o Play Mode.
+
+A verificação separada foi interrompida a pedido. As correções da revisão e as provas em execução foram feitas no projeto principal. Não houve restauração de um commit antigo. A cópia anterior e o backup dos perfis feitos antes da intervenção ficam em `D:\GRAND FIGHT\Recuperacao-20261230-093315`. Os backups refletem etapas anteriores, não a revisão final.
+
+Não houve campanha completa, teste de longa duração, build distribuível ou ativação de protótipos gráficos. Há arquivos gráficos experimentais fora da cena com referências inválidas, inclusive variantes Anime de materiais e GraphicsProfile.asset. As funções de importação manual e de desfazer a troca de modelo não foram executadas para preservar os modelos atuais. O jogo não foi validado em outras máquinas.

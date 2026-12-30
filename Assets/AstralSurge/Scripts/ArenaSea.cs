@@ -1,21 +1,36 @@
 using UnityEngine;
 
 // Mar em volta da arena e parede invisível na borda. É criado sozinho ao dar Play.
-public sealed class ArenaSea : MonoBehaviour
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+public sealed partial class ArenaSea : MonoBehaviour
 {
     // raio jogável usado também no nascimento e no teleporte dos lutadores
     public static float Radius { get; private set; } = 64;
     const float MaxRadius=64, Size=1600;
     const int Cells=200, Sides=64;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Create()
+    Mesh seaMesh;
+    Material seaMaterial;
+
+    // Rebuild on each scene load, including script reloads in Play Mode.
+    public static void Create(ArenaOne arena)
     {
+        var scene=arena.gameObject.scene;
+        foreach(var root in scene.GetRootGameObjects())
+            if(root.TryGetComponent<ArenaSea>(out _))return;
         Radius=MaxRadius;
-        var arena=FindAnyObjectByType<ArenaOne>();
-        if(!arena)return;
         RenderSettings.skybox=Resources.Load<Material>("AstralSky");
-        new GameObject("Mar e limites").AddComponent<ArenaSea>().Build(arena);
+        var host=new GameObject("Mar e limites");
+        if(host.scene!=scene)UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(host,scene);
+        host.AddComponent<ArenaSea>().Build(arena);
+    }
+
+    void OnDestroy()
+    {
+        if(seaMesh)Destroy(seaMesh);
+        if(seaMaterial)Destroy(seaMaterial);
     }
     void Build(ArenaOne arena)
     {
@@ -62,7 +77,7 @@ public sealed class ArenaSea : MonoBehaviour
                 tri[t++]=i;tri[t++]=i+row;tri[t++]=i+1;
                 tri[t++]=i+1;tri[t++]=i+row;tri[t++]=i+row+1;
             }
-        var mesh=new Mesh{name="Mar",vertices=pos,triangles=tri};
+        var mesh=seaMesh=new Mesh{name="Mar",vertices=pos,triangles=tri};
         mesh.bounds=new Bounds(Vector3.zero,new Vector3(Size,10,Size));
 
         var sea=new GameObject("Mar");
@@ -70,7 +85,7 @@ public sealed class ArenaSea : MonoBehaviour
         sea.transform.position=position;
         sea.AddComponent<MeshFilter>().sharedMesh=mesh;
         var r=sea.AddComponent<MeshRenderer>();
-        r.sharedMaterial=new Material(Resources.Load<Shader>("AstralSea"));
+        r.sharedMaterial=seaMaterial=new Material(Resources.Load<Shader>("AstralSea"));
         r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 }

@@ -32,61 +32,37 @@ public class Destruction : MonoBehaviour
     public int poolSize = 50;
     
     private MeshCollider meshCollider;
-    private bool isDestroyed = false;
+    private bool isDestroyed;
     private Material originalMaterial;
-    private Transform cachedTransform;
-    
-    // Object pool for debris
-    private List<GameObject> debrisPool = new List<GameObject>();
-    private bool poolInitialized = false;
-    
+    private readonly List<GameObject> debrisPool = new List<GameObject>();
+    const float DebrisLifetime = 10f;
+    const float CraterLifetime = 5f;
+
     void Awake()
     {
-        cachedTransform = transform;
         meshCollider = GetComponent<MeshCollider>();
-        
-        if (useObjectPooling)
-        {
-            InitializePool();
-        }
+        var source = GetComponent<MeshRenderer>();
+        originalMaterial = source ? source.sharedMaterial : null;
+
+        // One destruction per object. Never prewarm more than a single burst.
+        if (!useObjectPooling) return;
+        int count = Mathf.Min(poolSize, maxDebrisCount);
+        for (int i = 0; i < count; i++)
+            debrisPool.Add(CreateNewDebris());
     }
-    
-    void InitializePool()
+
+    void OnDestroy()
     {
-        if (debrisPool.Count > 0) return;
-        
-        for (int i = 0; i < poolSize; i++)
-        {
-            GameObject debris = new GameObject("Debris Pool Entry");
-            debris.transform.parent = transform.parent;
-            debris.transform.position = Vector3.zero;
-            debris.transform.rotation = Quaternion.identity;
-            debris.hideFlags = HideFlags.HideAndDontSave;
-            
-            // Add a simple mesh filter with a cube or sphere
-            MeshFilter mf = debris.AddComponent<MeshFilter>();
-            MeshRenderer mr = debris.AddComponent<MeshRenderer>();
-            
-            // Use a sphere for debris
-            mf.mesh = CreateProceduralMesh.CreateSphere(0.5f);
-            mr.material = GetComponent<MeshRenderer>()?.material;
-            
-            // Set up collider
-            SphereCollider col = debris.AddComponent<SphereCollider>();
-            col.radius = 0.3f;
-            col.isTrigger = true;
-            
-            debrisPool.Add(debris);
-        }
-        
-        poolInitialized = true;
+        // Spawned fragments own their remaining lifetime independently.
+        foreach (var unused in debrisPool)
+            if (unused) Destroy(unused);
     }
-    
+
     /// <summary>
     /// Apply damage and potentially destroy the object
     /// </summary>
     /// <param name="damage">Damage amount</param>
-    /// <paramile origin">World position of damage origin</param>
+    /// <param name="origin">World position of damage origin</param>
     public void TakeDamage(float damage, Vector3 origin)
     {
         if (!canDestroy || isDestroyed) return;
@@ -127,7 +103,7 @@ public class Destruction : MonoBehaviour
         if (renderer != null) renderer.enabled = false;
         
         // Destroy the original gameobject after a delay
-        Destroy(gameObject, 5f);
+        Destroy(gameObject, CraterLifetime);
     }
     
     /// <summary>
@@ -135,174 +111,124 @@ public class Destruction : MonoBehaviour
     /// </summary>
     void GenerateDebris(Vector3 origin)
     {
-        int debrisCount = Mathf.Min(maxDebrisCount, debrisPool.Count);
-        
-        for (int i = 0; i < debrisCount; i++)
+        for (int i = 0; i < maxDebrisCount; i++)
         {
-            GameObject debris = GetDebrisFromPool();
-            if (debris == null) continue;
-            
-            // Position debris around origin
-            float angle = Random.Range(0f, 360f);
-            float distance = Random.Range(0.5f, 2f);
-            Vector3 pos = origin + new Vector3(Mathf.Cos(angle) * distance, 0, Mathf.Sin(angle) * distance);
-            
-            debris.transform.position = pos;
-            debris.transform.rotation = Random.rotation;
-            
-            // Add force based on direction and randomness
-            Rigidbody rb = debris.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                Vector3 dir = (debris.transform.position - origin).normalized;
-                rb.AddForce(dir * Random.Range(debrisForceScale * 2, debrisForceScale * 5), ForceMode.Impulse);
-                rb.AddTorque(Random.insideUnitSphere * Random.Range(5f, 15f), ForceMode.Impulse);
-            }
-            
-            // Set lifetime
-            Destroy(debris, 10f);
+            var debris = GetDebrisFromPool();
+            float angle = Random.Range(0f, 2 * Mathf.PI);
+            var dir = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+            debris.transform.SetPositionAndRotation(origin + dir * Random.Range(.5f, 2f), Random.rotation);
+            debris.SetActive(true);
+            var rb = debris.GetComponent<Rigidbody>();
+            rb.AddForce((dir + Vector3.up * .4f) * Random.Range(debrisForceScale * 2, debrisForceScale * 5), ForceMode.Impulse);
+            rb.AddTorque(Random.insideUnitSphere * Random.Range(5f, 15f), ForceMode.Impulse);
+            Destroy(debris, DebrisLifetime);
         }
     }
-    
-    /// <summary>
-    /// Get a debris object from the pool
-    /// </summary>
+
     GameObject GetDebrisFromPool()
     {
-        // Return first inactive debris
-        for (int i = 0; i < debrisPool.Count; i++)
+        while (useObjectPooling && debrisPool.Count > 0)
         {
-            if (!debrisPool[i].activeInHierarchy)
-            {
-                return debrisPool[i];
-            }
+            int last = debrisPool.Count - 1;
+            var debris = debrisPool[last];
+            debrisPool.RemoveAt(last);
+            if (debris) return debris;
         }
-        
-        // If pool is exhausted, create a new one
         return CreateNewDebris();
     }
-    
-    /// <summary>
-    /// Create a new debris object when pool is exhausted
-    /// </summary>
+
     GameObject CreateNewDebris()
     {
-        GameObject debris = new GameObject("Debris");
-        debris.transform.parent = transform.parent;
-        
-        MeshFilter mf = debris.AddComponent<MeshFilter>();
-        MeshRenderer mr = debris.AddComponent<MeshRenderer>();
-        mf.mesh = CreateProceduralMesh.CreateSphere(Random.Range(0.2f, 0.8f));
-        mr.material = GetComponent<MeshRenderer>()?.material;
-        
-        SphereCollider col = debris.AddComponent<SphereCollider>();
-        col.radius = Random.Range(0.2f, 0.5f);
-        
-        Rigidbody rb = debris.AddComponent<Rigidbody>();
+        // Built-in spheres share their mesh and have a matching solid collider.
+        var debris = debrisPrefab ? Instantiate(debrisPrefab) : GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        debris.SetActive(false);
+        debris.transform.SetParent(transform.parent, true);
+        if (!debrisPrefab)
+        {
+            debris.name = "Debris";
+            debris.transform.localScale = Vector3.one * Random.Range(.4f, 1.6f);
+            if (originalMaterial) debris.GetComponent<MeshRenderer>().sharedMaterial = originalMaterial;
+        }
+        if (!debris.GetComponentInChildren<Collider>(true)) debris.AddComponent<SphereCollider>();
+        if (!debris.TryGetComponent<Rigidbody>(out var rb))
+            rb = debris.AddComponent<Rigidbody>();
+        rb.isKinematic = false;
         rb.mass = Random.Range(0.5f, 2f);
-        rb.drag = 0.5f;
-        rb.angularDrag = 0.5f;
-        
+        rb.linearDamping = 0.5f;
+        rb.angularDamping = 0.5f;
         return debris;
     }
-    
-    /// <summary>
-    /// Generate a crater at the destruction point
-    /// </summary>
+
     void GenerateCrater(Vector3 origin)
     {
-        // Create a crater gameobject
-        GameObject crater = new GameObject("Crater");
-        crater.transform.position = origin + Vector3.up * 0.1f;
-        crater.transform.parent = transform.parent;
-        
-        // Add a mesh filter with a plane that has been scaled to look like a crater
-        MeshFilter mf = crater.AddComponent<MeshFilter>();
-        MeshRenderer mr = crater.AddComponent<MeshRenderer>();
-        
-        // Create a plane mesh with subdivisions
-        Mesh mesh = new Mesh();
-        Vector3[] vertices = new Vector3[16];
-        Vector2[] uv = new Vector2[16];
-        int[] triangles = new int[36];
-        
-        // Create a flat plane with a depression in the center
-        float radius = craterRadius;
-        float depth = craterDepth;
-        
-        for (int i = 0; i < 4; i++)
+        if (craterRadius <= 0f) return;
+        const int segments = 16;
+        var vertices = new Vector3[1 + 2 * segments];
+        var uv = new Vector2[vertices.Length];
+        var triangles = new int[segments * 9];
+        vertices[0] = Vector3.down * craterDepth;
+        uv[0] = new Vector2(.5f, .5f);
+        float middle = craterHeightCurve != null && craterHeightCurve.length > 0
+            ? Mathf.Clamp01(craterHeightCurve.Evaluate(.5f)) : .55f;
+        for (int i = 0; i < segments; i++)
         {
-            float angle = i * 90f;
-            float x = Mathf.Cos(angle) * radius;
-            float z = Mathf.Sin(angle) * radius;
-            vertices[i] = new Vector3(x, 0, z);
-            uv[i] = new Vector2(x / radius + 0.5f, z / radius + 0.5f);
+            float angle = i * (2 * Mathf.PI / segments);
+            var radial = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+            int inner = 1 + i, next = 1 + (i + 1) % segments;
+            int rim = inner + segments, rimNext = next + segments;
+            vertices[inner] = radial * (.5f * craterRadius) + Vector3.down * (craterDepth * middle);
+            vertices[rim] = radial * craterRadius;
+            var tex = new Vector2(radial.x, radial.z);
+            uv[inner] = uv[0] + .25f * tex;
+            uv[rim] = uv[0] + .5f * tex;
+            int j = 9 * i;
+            triangles[j] = 0; triangles[j+1] = next; triangles[j+2] = inner;
+            triangles[j+3] = inner; triangles[j+4] = next; triangles[j+5] = rim;
+            triangles[j+6] = rim; triangles[j+7] = next; triangles[j+8] = rimNext;
         }
-        
-        // Add center vertex depressed
-        vertices[4] = Vector3.zero;
-        uv[4] = new Vector2(0.5f, 0.5f);
-        
-        // Create depression vertices around center
-        int vertexIndex = 5;
-        for (int i = 0; i < 8; i++)
-        {
-            float angle = i * 45f;
-            float r = radius * 0.5f + Random.Range(0, radius * 0.2f);
-            float x = Mathf.Cos(angle) * r;
-            float z = Mathf.Sin(angle) * r;
-            float y = -depth * Random.Range(0.3f, 1f);
-            vertices[vertexIndex] = new Vector3(x, y, z);
-            uv[vertexIndex] = new Vector2((x / radius) + 0.5f, (z / radius) + 0.5f);
-            vertexIndex++;
-        }
-        
-        // Triangulate
-        for (int i = 0; i < 16; i++)
-        {
-            triangles[i * 3] = 0;
-            triangles[i * 3 + 1] = (i + 1) % 4 + 4;
-            triangles[i * 3 + 2] = ((i + 1) % 4 + 4 == 4) ? 5 : ((i + 1) % 4 + 4);
-        }
-        
-        mesh.vertices = vertices;
-        mesh.uv = uv;
-        mesh.triangles = triangles;
+        var mesh = new Mesh { name = "Crater", vertices = vertices, uv = uv, triangles = triangles };
         mesh.RecalculateNormals();
-        
-        mf.mesh = mesh;
-        
-        // Add collider
-        MeshCollider craterCollider = crater.AddComponent<MeshCollider>();
-        craterCollider.sharedMesh = mesh;
-        craterCollider.convex = true;
-        
-        // Fade out crater over time
-        StartCoroutine(FadeCraterOverTime(crater, 5f));
-    }
-    
-    /// <summary>
-    /// Fade out crater over time
-    /// </summary>
-    System.Collections.IEnumerator FadeCraterOverTime(GameObject crater, float duration)
-    {
-        float elapsed = 0f;
-        MeshRenderer mr = crater.GetComponent<MeshRenderer>();
-        Material mat = mr.material;
-        
-        while (elapsed < duration)
+        mesh.RecalculateTangents();
+        var crater = new GameObject("Crater");
+        crater.transform.position = origin + Vector3.up * .1f;
+        crater.transform.SetParent(transform.parent, true);
+        crater.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = crater.AddComponent<MeshRenderer>();
+        var material = originalMaterial;
+        if (!material)
         {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(1 - (elapsed / duration));
-            Color c = mat.color;
-            c.a = Mathf.Lerp(1f, 0f, t);
-            mat.color = c;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader)
+            {
+                material = new Material(shader);
+                Destroy(material, CraterLifetime);
+            }
+        }
+        renderer.sharedMaterial = material;
+        crater.AddComponent<MeshCollider>().sharedMesh = mesh;
+        // Cleanup must still happen if the owner or its coroutine stops early.
+        Destroy(crater, CraterLifetime);
+        Destroy(mesh, CraterLifetime);
+        if (material && isActiveAndEnabled)
+            StartCoroutine(FadeCraterOverTime(renderer, material));
+    }
+
+    System.Collections.IEnumerator FadeCraterOverTime(MeshRenderer renderer, Material mat)
+    {
+        int tint = Shader.PropertyToID(mat.HasProperty("_BaseColor") ? "_BaseColor" : "_Color");
+        if (!mat.HasProperty(tint)) yield break;
+        var props = new MaterialPropertyBlock();
+        Color color = mat.GetColor(tint);
+        float alpha = color.a;
+        for (float elapsed = 0; elapsed < CraterLifetime && renderer; elapsed += Time.deltaTime)
+        {
+            color.a = alpha * (1 - elapsed / CraterLifetime);
+            props.SetColor(tint, color);
+            renderer.SetPropertyBlock(props);
             yield return null;
         }
-        
-        Destroy(crater);
     }
-    
+
     /// <summary>
     /// Draw gizmos for editor visualization
     /// </summary>
@@ -311,8 +237,8 @@ public class Destruction : MonoBehaviour
         if (!canDestroy) return;
         
         Gizmos.color = Color.red;
-        Gizmos.matrix = transform.localToWorldMatrix;
-        Gizmos.DrawWireSphere(transform.position, 5f);
+        Gizmos.matrix = Matrix4x4.identity;
+        Gizmos.DrawWireSphere(transform.position, craterRadius);
         
         // Draw damage radius
         Gizmos.color = new Color(1, 0.5f, 0, 0.3f);
@@ -330,7 +256,7 @@ public static class CreateProceduralMesh
         Mesh mesh = new Mesh();
         mesh.name = "ProceduralSphere";
         
-        int segments = 20 + subdivisions * 5;
+        int segments = 20 + Mathf.Clamp(subdivisions, 0, 46) * 5;
         int vertCount = (segments + 1) * (segments + 1);
         Vector3[] vertices = new Vector3[vertCount];
         Vector2[] uv = new Vector2[vertCount];
@@ -361,7 +287,7 @@ public static class CreateProceduralMesh
                 // UV coordinates
                 uv[vertexIndex] = new Vector2(
                     1f - (sectorAngle / (2f * Mathf.PI)),
-                    1f - (stackAngle / Mathf.PI));
+                    0.5f - (stackAngle / Mathf.PI));
                 
                 vertexIndex++;
             }

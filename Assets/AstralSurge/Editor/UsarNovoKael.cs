@@ -24,19 +24,29 @@ public static class UsarNovoKael
         if(!asset){Debug.LogError("Não encontrei "+path);return;}
 
         var scene=fighter.gameObject.scene;
-        if(!string.IsNullOrEmpty(scene.path))
-            AssetDatabase.CopyAsset(scene.path,AssetDatabase.GenerateUniqueAssetPath(scene.path.Replace(".unity"," backup.unity")));
+        if(string.IsNullOrEmpty(scene.path)||!EditorSceneManager.SaveScene(scene,
+            AssetDatabase.GenerateUniqueAssetPath(scene.path.Replace(".unity"," backup.unity")),true)){
+            Debug.LogError("Não foi possível salvar a cópia da cena. O modelo foi mantido.");return;
+        }
+        Undo.IncrementCurrentGroup();
+        int group=Undo.GetCurrentGroup();
+        Undo.SetCurrentGroupName("Trocar modelo de Kael");
 
         var old=fighter.visual.GetChild(0);
         var target=Measure(old.gameObject);
         var model=(GameObject)PrefabUtility.InstantiatePrefab(asset,fighter.visual);
+        if(!model){Debug.LogError("Não foi possível instanciar o modelo de Kael.");return;}
+        Undo.RegisterCreatedObjectUndo(model,"Criar modelo de Kael");
         model.transform.localRotation=old.localRotation;
         var b=Measure(model);
         model.transform.localScale*=target.size.y/Mathf.Max(b.size.y,.001f);
         b=Measure(model);
         model.transform.position+=new Vector3(target.center.x-b.center.x,target.min.y-b.min.y,target.center.z-b.center.z);
-        Object.DestroyImmediate(old.gameObject);
+        Undo.RecordObject(fighter,"Usar modelo da cena");
+        fighter.useSceneKael=true;
+        Undo.DestroyObjectImmediate(old.gameObject);
         model.transform.SetAsFirstSibling();
+        Undo.CollapseUndoOperations(group);
         EditorSceneManager.MarkSceneDirty(scene);
         Debug.Log("Kael trocado. Confira a cena e salve com Ctrl+S.");
     }

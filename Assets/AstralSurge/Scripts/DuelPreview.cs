@@ -10,6 +10,7 @@ sealed class DuelPreview
     readonly Transform[] actors = new Transform[2];
     readonly FightPose[] poses = new FightPose[2];
     int current = -1;
+    bool staticPose;
     float started;
 
     public Texture Image => target;
@@ -34,7 +35,9 @@ sealed class DuelPreview
         lens.clearFlags = CameraClearFlags.SolidColor;
         lens.backgroundColor = Color.clear;
         lens.allowHDR = false;
+        #if !UNITY_6000_7_OR_NEWER
         lens.useOcclusionCulling = false;
+        #endif
         lens.targetTexture = target;
         LightAt(new Vector3(2, 2.8f, 2), new Color(1,.91f,.78f), 6);
         LightAt(new Vector3(-1, 2, -1), new Color(.38f,.77f,1), 8);
@@ -52,7 +55,7 @@ sealed class DuelPreview
         light.range = 6;
     }
 
-    public void Show(bool lyra, bool motion)
+    public void Show(bool lyra, bool motion, Transform sceneKael)
     {
         stage.SetActive(true);
         int next = lyra ? 1 : 0;
@@ -62,8 +65,8 @@ sealed class DuelPreview
             current = next;
             started = Time.unscaledTime;
             if (!actors[next]) {
-                var source = Resources.Load<GameObject>(lyra ? "Heroes/Vinho" : "Heroes/Azul");
-                if (!source) return;
+                var source = !lyra && sceneKael ? sceneKael.gameObject : Resources.Load<GameObject>(lyra ? "Heroes/Vinho" : "Heroes/Azul");
+                if (!source) { current = -1; return; }
                 Transform actor = Object.Instantiate(source, stage.transform, false).transform;
                 actor.name = lyra ? "Lyra Voss" : "Kael Arden";
                 actor.localPosition = Vector3.zero;
@@ -75,7 +78,8 @@ sealed class DuelPreview
             }
             actors[next].gameObject.SetActive(true);
         }
-        if (!actors[next]) return;
+        if (!actors[next] || (!motion && !changed && staticPose)) return;
+        staticPose = !motion;
         float age = motion ? Time.unscaledTime - started : 1;
         float turn = Mathf.Pow(Mathf.Max(0, 1-age/.45f), 3);
         actors[next].localRotation = Quaternion.Euler(0, 22 + 40*turn + 3*Mathf.Sin(age), 0);

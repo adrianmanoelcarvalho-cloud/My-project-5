@@ -8,6 +8,7 @@ public partial class Fighter
     string SectorName=>sector==0?"Ilha Astral":"Vale de Âmbar";
     string Guardian=>sector==0?"Varkon":"Oráculo de Âmbar";
     MeshCollider island,valley;
+    GameObject valleyRoot;
     Mesh cliffs,titan;
     Material rocks,bronze,oracle;
     GameObject guardianBody;
@@ -56,17 +57,17 @@ public partial class Fighter
         if(index==1&&!valley){
             var terrain=Imported("Valley");
             rocks=Finish("Valley",Color.white,0);
-            var obj=Surface(SectorName,terrain,rocks,164/terrain.bounds.size.x);
+            valleyRoot=Surface(SectorName,terrain,rocks,164/terrain.bounds.size.x);
             cliffs=ReadSurface("Cliffs");
             var collision=new GameObject("Relevo");
             collision.transform.position=new Vector3(82,0,-82*16273/16383f);
             collision.transform.localScale=Vector3.one*164;
-            collision.transform.SetParent(obj.transform,true);
+            collision.transform.SetParent(valleyRoot.transform,true);
             valley=collision.AddComponent<MeshCollider>();
             valley.sharedMesh=cliffs;
         }
         if(island)island.gameObject.SetActive(index==0);
-        if(valley)valley.gameObject.SetActive(index==1);
+        if(valleyRoot)valleyRoot.SetActive(index==1);
         ground=index==0?island:valley;
         Physics.SyncTransforms();
         Place(bodies[0],Vector3.zero,false);
@@ -98,15 +99,12 @@ public partial class Fighter
     }
     void AdvanceSector()
     {
-        Clear(0);Clear(1);
         SelectSector(1-sector);
-        locked=false;stop=slow=autosave=0;transform.rotation=Quaternion.identity;
-        team[0]=new Combatant(this,bodies[0],models[0],-1,save.Player);
-        Spawn();SetMode(ScreenMode.Playing);
+        Begin(false);
     }
     void ReleaseFinals()
     {
-        if(valley)Destroy(valley.gameObject);
+        if(valleyRoot)Destroy(valleyRoot);
         foreach(var obj in new UnityEngine.Object[]{titan,cliffs,rocks,bronze,oracle})if(obj)Destroy(obj);
     }
 }

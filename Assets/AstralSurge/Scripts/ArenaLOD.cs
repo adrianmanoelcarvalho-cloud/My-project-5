@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// LOD Group component setup for the Arena 1 terrain.
@@ -17,28 +16,37 @@ public class ArenaLOD : MonoBehaviour
     [Header("GPU Instancing")]
     public bool useGPUInstancing = true;
     public int maxInstances = 1000;
-    public MaterialPropertyBlock propertyBlock;
+    [System.NonSerialized] public MaterialPropertyBlock propertyBlock;
     
     [Header("Texture Settings")]
     public Texture2D baseTexture;
     public Texture2D normalTexture;
     public Vector2 tiling = new Vector2(8f, 8f);
     
-    private LOD[] lods;
-    private int currentLOD = 0;
     private MeshRenderer meshRenderer;
-    private Bounds bounds;
+    private Material originalMaterial, instancedMaterial;
     
     void Awake()
     {
         meshRenderer = GetComponent<MeshRenderer>();
-        bounds = GetComponent<Collider>()?.bounds ?? new Bounds(transform.position, Vector3.one);
         
-        if (useGPUInstancing && meshRenderer.sharedMaterial)
-            meshRenderer.sharedMaterial.enableInstancing = true;
+        originalMaterial = meshRenderer.sharedMaterial;
+        if (useGPUInstancing && originalMaterial && !originalMaterial.enableInstancing)
+        {
+            instancedMaterial = new Material(originalMaterial) { enableInstancing = true };
+            meshRenderer.sharedMaterial = instancedMaterial;
+        }
         // Keep the original renderer until distinct LOD meshes have been assigned.
         var group = GetComponent<LODGroup>();
         if (group != null && group.lodCount > 0) group.RecalculateBounds();
+    }
+
+    void OnDestroy()
+    {
+        if (!instancedMaterial) return;
+        if (meshRenderer && meshRenderer.sharedMaterial == instancedMaterial)
+            meshRenderer.sharedMaterial = originalMaterial;
+        Destroy(instancedMaterial);
     }
 
     // Material property block for GPU instancing

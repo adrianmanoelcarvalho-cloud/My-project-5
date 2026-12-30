@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 [RequireComponent(typeof(CharacterController))]
 public partial class Fighter : MonoBehaviour
 {
@@ -18,6 +21,7 @@ public partial class Fighter : MonoBehaviour
     readonly CharacterController[] bodies=new CharacterController[4];
     readonly Transform[] models=new Transform[4];
     FollowCamera rig;
+    Camera gameCamera;
     ArenaMusic score;
 
     float musicVolume;
@@ -40,11 +44,18 @@ public partial class Fighter : MonoBehaviour
     #endif
     void Start()
     {
-        rig=cam.GetComponent<FollowCamera>();
+        rig=cam?cam.GetComponent<FollowCamera>():null;
+        gameCamera=cam?cam.GetComponent<Camera>():null;
         var arena=FindAnyObjectByType<ArenaOne>();
-        if(arena)ground=arena.GetComponent<MeshCollider>();
+        if(arena){
+            ground=arena.GetComponent<MeshCollider>();
+            if(!ground||!ground.sharedMesh||!arena.GetComponent<MeshFilter>().sharedMesh){
+                Debug.LogError("Arena sem malha ou colisão. Confira a importação de Arena1Original/model.fbx.");
+                enabled=false;return;
+            }
+        }
         var partner=FindAnyObjectByType<Target>();
-        if(!partner||!rig||!visual||visual.childCount==0||partner.transform.childCount==0){
+        if(!partner||!rig||!gameCamera||!visual||visual.childCount==0||partner.transform.childCount==0){
             Debug.LogError("Cena incompleta: verifique câmera, lutadores e modelos.");enabled=false;return;
         }
         bodies[0]=GetComponent<CharacterController>();bodies[1]=partner.GetComponent<CharacterController>();
@@ -194,7 +205,9 @@ public partial class Fighter : MonoBehaviour
         if(k?.tabKey.wasPressedThisFrame==true||m?.middleButton.wasPressedThisFrame==true||pad?.rightStickButton.wasPressedThisFrame==true)locked=!locked;
         if(k?.vKey.wasPressedThisFrame==true||pad?.selectButton.wasPressedThisFrame==true){locked=true;SelectTarget(true);}else SelectTarget(false);
         rig.focusEnemy=locked?Hero.target?.root:null;
-        Vector3 forward=locked&&Hero.target!=null?Combatant.Flat(Hero.Aim).normalized:Combatant.Flat(cam.forward).normalized;
+        Vector3 forward=locked&&Hero.target!=null?Combatant.Flat(Hero.Aim):Vector3.zero;
+        if(forward.sqrMagnitude<.0001f)forward=Combatant.Flat(cam.forward);
+        forward.Normalize();
         Vector2 axis=k==null?Vector2.zero:new Vector2(k.dKey.ReadValue()-k.aKey.ReadValue(),k.wKey.ReadValue()-k.sKey.ReadValue());
         if(pad!=null)axis+=pad.leftStick.ReadValue();
         Vector3 d=forward*axis.y+Vector3.Cross(Vector3.up,forward)*axis.x;
@@ -248,6 +261,8 @@ public partial class Fighter : MonoBehaviour
             return;
         }
         if(mode!=ScreenMode.Playing){
+            if(mode==ScreenMode.Defeat||mode==ScreenMode.Cleared)
+                foreach(var actor in team)actor?.FinishKnockout(Time.unscaledDeltaTime);
             UpdateDuelMenu(k,pad);
             return;
         }

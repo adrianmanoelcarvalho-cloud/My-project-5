@@ -26,6 +26,15 @@ static class Checks
         Test(!new Progression{done=new bool[9]}.IsValid(),"extra flags");
         Test(!new Progression{xp=float.NaN}.IsValid(),"invalid stored XP");
         Test(!new Progression{level=0}.IsValid(),"invalid level");
+        var huge=Progression.New(false);
+        huge.attrs[0]=100000000;
+        Test(!huge.IsValid(),"HP overflow in saved attributes");
+        huge=Progression.New(true);
+        huge.attrs[1]=1000000000;
+        Test(!huge.IsValid(),"energy overflow in saved attributes");
+        huge=Progression.New(false);
+        huge.attrs[2]=int.MaxValue;huge.points=1;
+        Test(!huge.Spend(2,false)&&huge.points==1,"attribute overflow on purchase");
         var bad=Progression.New(false);
         bad.points=-1;
         Test(!bad.Spend(0,false),"negative balance must not buy attributes");
@@ -71,6 +80,9 @@ static class Checks
         Setup();Run(25,block:true);a.energy=1;a.Receive(b,Strike.heavy,b.Aim);Test(!a.blocking&&a.stun>0,"guard break");
         Setup();Run(3,block:true);a.Receive(b,Strike.blast,b.Aim);Test(a.counter==0,"no ranged parry");
         Setup();Run(1,Command.Transform);Run(160);Run(160,Command.Transform);Test(a.form==0,"return to base");
+        Setup();Run(115);a.hp=0;a.Animate(.01f);
+        Test(a.pose.clip=="dead"&&a.pose.seconds<.02f,"KO starts at beginning");
+        a.Animate(.25f);Test(a.pose.seconds>=.25f&&a.pose.seconds<.28f,"KO advances after movement stops");
         Setup();var p=game.save;
         Test(p.Player.hp==618&&p.Player.energy==101,"stats");
         p.progress[0]=1;Test(p.Check()==0&&p.Check()==-1&&p.xp==60,"mission once");

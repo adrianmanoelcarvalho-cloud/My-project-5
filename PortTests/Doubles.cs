@@ -55,9 +55,11 @@ namespace UnityEngine {
  public static class Random { public static float Range(float a,float b)=>(a+b)/2; }
 }
 public class FightPose {
+ public string clip;
+ public float seconds;
  public FightPose(Transform model){}
  public void ApplyContact(string id,float time,float dt,CharacterController cc,object arena,bool ground,float speed)=>Apply(id,time,dt);
- public void Apply(string id,float time,float dt){if(!MotionData.Clips.ContainsKey(id))throw new Exception(id);}
+ public void Apply(string id,float time,float dt){clip=id;seconds=time;if(!MotionData.Clips.ContainsKey(id))throw new Exception(id);}
 }
 public class Fighter {
  public enum Cue { Transform, Warp, Dash, Swing, Parry }

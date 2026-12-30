@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Absolute model-space rotations; no translation is taken from the external rigs.
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 public sealed partial class FightPose
 {
     const int JointCount=14;

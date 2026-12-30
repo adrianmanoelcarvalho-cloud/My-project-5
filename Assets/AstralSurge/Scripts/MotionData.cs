@@ -1,6 +1,9 @@
 // Normalized keyframes from animation/clips.ts, channel order from pose.ts.
 // bp br tt tx hx hy slx slz elx srx srz erx hlx hlz klx hrx hrz krx oy
 using System.Collections.Generic;
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 public static class MotionData
 {
     public sealed class Clip

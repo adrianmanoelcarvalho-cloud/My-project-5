@@ -19,7 +19,10 @@ public sealed class ArenaData : ScriptableObject
     public float musicIntensity = 1f;
 }
 
-public static class ArenaRegistry
+#if UNITY_6000_7_OR_NEWER
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+public static partial class ArenaRegistry
 {
     static ArenaData[] _arenas;
     static bool _loaded;
@@ -57,7 +60,7 @@ public static class ArenaRegistry
 
     static void CreateDefault()
     {
-        var defaultArena = CreateInstance<ArenaData>();
+        var defaultArena = ScriptableObject.CreateInstance<ArenaData>();
         defaultArena.displayName = "Arena 01";
         defaultArena.sceneName = "Arena1";
         defaultArena.description = "A arena original.";
